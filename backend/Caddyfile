@@ -1,0 +1,12 @@
+# Caddy gets and renews the HTTPS certificates by itself (Let's Encrypt).
+# The domains come from .env. WebSockets (/ws) pass through reverse_proxy with no extra settings.
+
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy backend-prod:8080
+}
+
+{$API_TEST_DOMAIN} {
+	encode gzip
+	reverse_proxy backend-test:8080
+}

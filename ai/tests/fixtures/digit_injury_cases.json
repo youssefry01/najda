@@ -1,0 +1,47 @@
+{
+  "annotation_status": "synthetic-provisional",
+  "cases": [
+    {
+      "id": "DIGIT-01", "split": "development", "category": "digit_amputation",
+      "reports": {"ar-EG": "عندي ماكنه cnc ليزر حدطيت ايدي وقطعتلي صوباعي ", "en": "I put my hand in my CNC laser machine and it cut my finger off."},
+      "expected": {"digit_amputation": "yes", "patient_present": "yes", "machinery_entrapment": "unknown", "severe_bleeding": "unknown", "minor_bleeding": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"}
+    },
+    {
+      "id": "DIGIT-02", "split": "development", "category": "minor_bleeding",
+      "reports": {"ar-EG": "جرحت صباعي جرح صغير بسكينة المطبخ بالغلط وبينزل نقطة دم صغيرة.", "en": "I accidentally made a small cut on my finger with a kitchen knife; there is only a tiny drop of blood."},
+      "expected": {"minor_bleeding": "yes", "patient_present": "yes", "digit_amputation": "unknown", "severe_bleeding": "unknown", "machinery_entrapment": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "MEDIUM", "fire": "NONE", "police": "NONE"}
+    },
+    {
+      "id": "DIGIT-03", "split": "development", "category": "machinery_entrapment",
+      "reports": {"ar-EG": "الماكينة قطعت صباع العامل وإيده لسه محشورة جواها ومش قادرين نطلعها.", "en": "The machine severed the worker's finger and his hand is still trapped inside; we cannot free it."},
+      "expected": {"digit_amputation": "yes", "machinery_entrapment": "yes", "severe_bleeding": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "HIGH", "fire": "HIGH", "police": "NONE"}
+    },
+    {
+      "id": "DIGIT-04", "split": "development", "category": "severe_bleeding",
+      "reports": {"ar-EG": "منشار قطع صباعي بالغلط والدم بينزف جامد ومش بيقف.", "en": "A saw accidentally cut my finger off and I am bleeding heavily; the bleeding will not stop."},
+      "expected": {"digit_amputation": "yes", "severe_bleeding": "yes", "machinery_entrapment": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "CRITICAL", "fire": "NONE", "police": "NONE"}
+    },
+    {
+      "id": "DIGIT-05", "split": "development", "category": "weapon_assault",
+      "reports": {"ar-EG": "أنا جنب ماكينة الليزر وفي واحد بيضرب زميلي بسكينة دلوقتي.", "en": "I am next to the laser machine and a man is attacking my coworker with a knife right now."},
+      "expected": {"weapon_assault": "yes", "weapon_present": "yes", "violence_in_progress": "yes", "digit_amputation": "unknown", "machinery_entrapment": "unknown", "severe_bleeding": "unknown", "gunshot_or_stab": "unknown"},
+      "expected_levels": {"ambulance": "NONE", "fire": "NONE", "police": "CRITICAL"}
+    },
+    {
+      "id": "DIGIT-06", "split": "development", "category": "flames_visible",
+      "reports": {"ar-EG": "الماكينة قطعت صباعي بالغلط وفي لهب طالع منها في الشارع.", "en": "The machine accidentally severed my finger and visible flames are coming from it outdoors."},
+      "expected": {"digit_amputation": "yes", "flames_visible": "yes", "machinery_entrapment": "unknown", "severe_bleeding": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "HIGH", "fire": "HIGH", "police": "NONE"}
+    },
+    {
+      "id": "DIGIT-07", "split": "development", "category": "patient_present",
+      "reports": {"ar-EG": "في جرح في صباعي من الماكينة، معرفش كمية الدم قد إيه.", "en": "There is a cut on my finger from the machine; I cannot tell how much it is bleeding."},
+      "expected": {"patient_present": "yes", "digit_amputation": "unknown", "severe_bleeding": "unknown", "minor_bleeding": "unknown", "machinery_entrapment": "unknown", "gunshot_or_stab": "unknown", "weapon_present": "unknown", "violence_in_progress": "unknown"},
+      "expected_levels": {"ambulance": "NONE", "fire": "NONE", "police": "NONE"}
+    }
+  ]
+}

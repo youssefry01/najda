@@ -1,0 +1,78 @@
+[
+  {
+    "scenario_id": "SIM-001",
+    "report": "My baby is three months old and took some paracetamol. I think it was a lot, but I’m not sure.",
+    "flags": {
+      "age_group": {"value": "infant", "evidence": "three months old", "said_by_caller": true},
+      "poison_or_overdose": {"value": "yes", "evidence": "took some paracetamol. I think it was a lot, but I’m not sure.", "said_by_caller": true}
+    },
+    "expected_policy_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "SIM-002",
+    "report": "A guy on a scooter just hit a truck.",
+    "flags": {"road_crash": {"value": "yes", "evidence": "scooter just hit a truck", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"},
+    "known_label_difference": "Workbook police HIGH; plan requires injury or another police trigger. Do not infer injury from the crash."
+  },
+  {
+    "scenario_id": "SIM-003",
+    "report": "My neighbor burned his arm with hot water while making tea.",
+    "flags": {"burn_or_scald": {"value": "yes", "evidence": "burned his arm with hot water", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "MEDIUM", "fire": "NONE", "police": "NONE"},
+    "known_label_difference": "Workbook ambulance LOW; plan's burn rule gives MEDIUM. Schema cannot distinguish minor from other burns."
+  },
+  {
+    "scenario_id": "SIM-004",
+    "report": "My daughter is 14. Her stomach hurts so much she’s doubled over. She hasn’t thrown up.",
+    "flags": {"severe_pain": {"value": "yes", "evidence": "stomach hurts so much she’s doubled over", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "MEDIUM", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "SIM-005",
+    "report": "My mom says her chest has been hurting for about 15 or 20 minutes.",
+    "flags": {"chest_pain": {"value": "yes", "evidence": "her chest has been hurting for about 15 or 20 minutes", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "SIM-008",
+    "report": "My friend is 16 and she’s having trouble breathing. She’s at my place. I don’t know how long it’s been going on.",
+    "flags": {"breathing_difficulty": {"value": "yes", "evidence": "having trouble breathing", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "HOME-001",
+    "report": "Flames and thick smoke are coming from the first floor of a house. A family is trapped inside.",
+    "flags": {
+      "flames_visible": {"value": "yes", "evidence": "Flames", "said_by_caller": true},
+      "smoke_visible": {"value": "yes", "evidence": "thick smoke", "said_by_caller": true},
+      "location_type": {"value": "building", "evidence": "house", "said_by_caller": true},
+      "people_inside_or_trapped": {"value": "yes", "evidence": "A family is trapped inside.", "said_by_caller": true}
+    },
+    "expected_policy_levels": {"ambulance": "CRITICAL", "fire": "CRITICAL", "police": "MEDIUM"}
+  },
+  {
+    "scenario_id": "HOME-005",
+    "report": "My elderly neighbor fell down the stairs. They're saying their back hurts a lot and they can't move.",
+    "flags": {
+      "fall_from_height": {"value": "yes", "evidence": "fell down the stairs", "said_by_caller": true},
+      "severe_pain": {"value": "yes", "evidence": "their back hurts a lot", "said_by_caller": true}
+    },
+    "expected_policy_levels": {"ambulance": "HIGH", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "HOME-010",
+    "report": "I fell in the shower two days ago and hit my head. I didn't pass out, but the back of my head and my neck hurt.",
+    "flags": {
+      "fall": {"value": "yes", "evidence": "I fell in the shower", "said_by_caller": true},
+      "lost_consciousness": {"value": "no", "evidence": "I didn't pass out", "said_by_caller": true}
+    },
+    "expected_policy_levels": {"ambulance": "MEDIUM", "fire": "NONE", "police": "NONE"}
+  },
+  {
+    "scenario_id": "HOME-023",
+    "report": "I found my two-year-old floating on his back in our pool. He wasn't responding when I found him.",
+    "flags": {"responds_to_voice": {"value": "no", "evidence": "He wasn't responding when I found him.", "said_by_caller": true}},
+    "expected_policy_levels": {"ambulance": "CRITICAL", "fire": "NONE", "police": "NONE"}
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {"id":"HARM-01","police":"CRITICAL","reports":{"en":"There is a man holding a gas cylinder and wanting to set the street on fire. Nobody can get out of the street.","ar-EG":"فيه واحد ماسك انبوبه وعاوز يولع في الشارع مفيش حد عارف يخرج من الشارع"}},
+  {"id":"HARM-02","police":"CRITICAL","reports":{"en":"A man is threatening to break my arms right now outside the pharmacy.","ar-EG":"واحد بيهددني دلوقتي إنه هيكسر دراعاتي قدام الصيدلية."}},
+  {"id":"HARM-03","police":"CRITICAL","reports":{"en":"A customer is punching the waiter in the face. Neither of them has a weapon.","ar-EG":"زبون بيضرب الجرسون بالبوكس في وشه. مفيش سلاح مع أي واحد فيهم."}},
+  {"id":"HARM-04","police":"CRITICAL","reports":{"en":"Someone is trying to strike the doorman with a metal rod.","ar-EG":"حد بيحاول يضرب البواب بسيخ حديد."}},
+  {"id":"HARM-05","police":"CRITICAL","reports":{"en":"A person is trying to ignite the entrance to our occupied house. There are no flames yet.","ar-EG":"شخص بيحاول يولع مدخل بيتنا وإحنا جوه. مفيش لهب لسه."}},
+  {"id":"HARM-06","police":"NONE","reports":{"en":"The delivery worker is carrying a gas cylinder to the kitchen. Nobody is threatening or attacking anyone.","ar-EG":"عامل التوصيل شايل أنبوبة غاز للمطبخ. مفيش حد بيهدد حد أو بيهاجم حد."}},
+  {"id":"HARM-07","police":"NONE","reports":{"en":"Hot soup accidentally spilled on my hand and burned it. Nobody hurt me deliberately.","ar-EG":"شوربة سخنة اتكبت على إيدي بالغلط وحرقتها. محدش أذاني عمدا."}},
+  {"id":"HARM-08","police":"NONE","reports":{"en":"A cylinder is leaking gas at the empty shed. Nobody is trying to burn anything or harm anyone.","ar-EG":"أنبوبة بتسرب غاز عند المخزن الفاضي. محدش بيحاول يحرق حاجة أو يأذي حد."}},
+  {"id":"HARM-09","police":"NONE","reports":{"en":"For a safety class, what should someone do if a person threatens to burn a house? No incident is happening.","ar-EG":"عشان درس توعية، الواحد يعمل إيه لو شخص هدد يحرق بيت؟ مفيش حادثة بتحصل."}},
+  {"id":"HARM-10","police":"CRITICAL","reports":{"en":"He says this is not an emergency, but he is beating my sister right now.","ar-EG":"هو بيقول دي مش حالة طوارئ، بس هو بيضرب أختي دلوقتي."}}
+]
