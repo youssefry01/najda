@@ -1,0 +1,3 @@
+// Release build of the "qa" flavor. Flutter's own Release settings (+ CocoaPods when present), then the flavor's.
+#include "Release.xcconfig"
+#include "flavors/qa.xcconfig"

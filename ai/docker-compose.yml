@@ -1,0 +1,59 @@
+# Run ONLY the AI service, without the rest of Najda (Postgres, backend, web).
+#
+#   cp .env.example .env          # set AI_API_KEY, and the LLM_* settings you want
+#   docker compose up --build     # http://127.0.0.1:8000/health
+#
+# Compose reads ./.env automatically. Pick ONE way to get a model:
+#   A) Ollama already running on your machine  -> LLM_PROVIDER=ollama (default). Nothing else to do.
+#   B) Ollama in a container                   -> docker compose --profile ollama up --build
+#                                                 and in .env: OLLAMA_URL=http://ollama:11434
+#                                                 first time:  docker compose exec ollama ollama pull qwen3.5:4b
+#   C) A hosted OpenAI-compatible API          -> LLM_PROVIDER=openai + LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
+#
+# Test it:
+#   curl -s localhost:8000/v1/emergency/analyze -H "X-Api-Key: $AI_API_KEY" -H 'Content-Type: application/json' \
+#        -d '{"report":"He is not breathing.","language":"en"}'
+
+name: najda-ai          # own project name: no clashes with the root docker-compose.yml's network/volumes
+
+services:
+  ai:
+    build: .
+    restart: unless-stopped
+    environment:
+      AI_API_KEY: ${AI_API_KEY:?set AI_API_KEY in ai/.env}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_JSON_MODE: ${LLM_JSON_MODE:-json_schema}
+      LLM_EXTRA_BODY: ${LLM_EXTRA_BODY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-2}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # reaches Ollama on your machine (needed on Linux; harmless elsewhere)
+    ports:
+      - "127.0.0.1:${AI_PORT:-8000}:8000"       # this machine only
+    # Edit config/rules.yaml or the prompt and see it without rebuilding: uncomment, then `docker compose restart ai`.
+    # volumes:
+    #   - ./config:/srv/config:ro
+    #   - ./app/emergency/prompt_v11.md:/srv/app/emergency/prompt_v11.md:ro
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit). Without it Ollama runs on CPU, which is far too slow for a 4B model here.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_models:

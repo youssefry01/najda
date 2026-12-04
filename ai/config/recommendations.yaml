@@ -1,0 +1,23 @@
+# Recommendation text from Final V_1.xlsx / Rubric (draft).
+# NONE wording distinguishes unmatched rules from a confirmed lack of need.
+# Advisory strings only: these do not initiate dispatch or choose units.
+services:
+  ambulance:
+    NONE: "No ambulance rule matched. Confirm the need with the dispatcher."
+    LOW: "Phone advice."
+    MEDIUM: "Do not send by default. Advise going to hospital; send only if no transport or condition worsens."
+    HIGH: "Send. If the report is vague, confirm with one question first."
+    CRITICAL: "Send now."
+  fire:
+    NONE: "No fire rule matched. Confirm the need with the dispatcher."
+    LOW: "Advice."
+    MEDIUM: "Send one unit to check, or advise and call back."
+    HIGH: "Send."
+    CRITICAL: "Send now."
+  police:
+    NONE: "No police rule matched. Confirm the need with the dispatcher."
+    LOW: "Take a report."
+    MEDIUM: "Send when a unit is free."
+    HIGH: "Send."
+    CRITICAL: "Send now. Other services wait until the scene is safe."
+ambulance_below_threshold: "Below the configured ambulance sending threshold. Human dispatcher to review and confirm the response."
