@@ -1,0 +1,10 @@
+[
+  {"id":"IND-01","flag":"machinery_entrapment","value":"yes","en":"At the textile mill, a worker's arm is still caught between the conveyor rollers.","ar-EG":"في مصنع النسيج دراع عامل لسه محشور بين بكر السير."},
+  {"id":"IND-02","flag":"machinery_entrapment","value":"unknown","en":"The packing machine stopped. Nobody is caught in it and everybody is unhurt.","ar-EG":"ماكينة التعبئة وقفت. مفيش حد محشور فيها وكل الناس سليمة."},
+  {"id":"IND-03","flag":"chemical_exposure","value":"yes","en":"Cleaning solvent splashed into the technician's eyes beside the mixing tank.","ar-EG":"مذيب التنضيف طرطش في عين الفني جنب خزان الخلط."},
+  {"id":"IND-04","flag":"chemical_exposure","value":"unknown","en":"Sealed chemical drums are being delivered to the warehouse. None leaked and nobody touched their contents.","ar-EG":"براميل كيماويات مقفولة بتتوصل للمخزن. مفيش تسريب ومحدش لمس اللي جواها."},
+  {"id":"IND-05","flag":"confined_space_incident","value":"yes","en":"A worker is trapped inside the grain silo and cannot climb out.","ar-EG":"عامل محبوس جوه صومعة الغلال ومش عارف يطلع."},
+  {"id":"IND-06","flag":"confined_space_incident","value":"unknown","en":"The empty tank is being inspected from outside. Nobody is inside or in danger.","ar-EG":"الخزان الفاضي بيتفحص من بره. مفيش حد جواه أو في خطر."},
+  {"id":"IND-07","flag":"electrical_hazard","value":"yes","en":"An exposed live power cable is lying across the workshop walkway.","ar-EG":"سلك كهربا مكشوف ولسه فيه تيار واقع في ممر الورشة."},
+  {"id":"IND-08","flag":"electrical_hazard","value":"unknown","en":"The factory electrician is reading the wiring diagram in the office. There is no electrical fault.","ar-EG":"كهربائي المصنع بيقرا رسمة التوصيلات في المكتب. مفيش عطل كهربا."}
+]

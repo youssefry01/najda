@@ -1,0 +1,17 @@
+// NAJDA iOS flavor "production". Pulled in by Debug-production / Release-production / Profile-production (see ../*-production.xcconfig).
+// Keep the bundle id in sync with lib/core/config/flavor.dart (scripts/ios_preflight.py checks it).
+
+PRODUCT_BUNDLE_IDENTIFIER = com.najda.mobile
+NAJDA_DISPLAY_NAME = Najda
+// Push + keychain entitlements. Needs a PAID Apple Developer Program membership to sign.
+CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
+
+// Both values below are DERIVED from this flavor's env file by `python3 scripts/ios_sync_env.py`
+// (run it from mobile/ after you fill .env.production). Do not edit by hand.
+//   GOOGLE_IOS_CLIENT_ID  -> the reversed client id  (Google Sign-In redirect)
+//   FIREBASE_IOS_APP_ID   -> app-1-<project number>-ios-<hash>  (phone-number verification reCAPTCHA redirect)
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
+FIREBASE_ENCODED_APP_ID = app-1-REPLACE_ME-ios-REPLACE_ME
+
+// Your personal Apple team id lives in ios/Flutter/Signing.xcconfig (git-ignored): DEVELOPMENT_TEAM = ABCDE12345
+#include? "../Signing.xcconfig"

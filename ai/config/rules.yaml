@@ -1,0 +1,408 @@
+# Prototype policy from build-plan section 6 and Final V_1.xlsx / Rubric (draft).
+# Each `when` item is an alternative; every `all` fact within it must match.
+# Quote yes/no: YAML otherwise interprets these words as booleans.
+# `unknown` is an explicit uncertainty gate, NEVER a denial. It requires a
+# positive known condition and adds human review. See docs/rules-decisions.md.
+version: v1.9-caller-patient
+status: draft
+source: "NAJDA build plan section 6; Final V_1.xlsx / Rubric (draft)"
+ambulance_send_threshold: HIGH
+review_alerts:
+  - flag: digit_amputation
+    reason: Reported digit amputation triggers draft HIGH ambulance only; confirm the extent, bleeding and any ongoing entrapment separately.
+    question: {en: "Is the finger or toe partly/completely cut off, how much bleeding is there, and is anyone still caught?", ar-EG: "الصباع اتقطع جزئيا أو بالكامل؟ في نزيف قد إيه وفي حد لسه محشور؟"}
+  - flag: machinery_entrapment
+    reason: Machinery or load entrapment triggers draft HIGH ambulance and rescue rules; confirm injury and rescue details.
+    question: {en: "Is anyone still caught, and do they respond when spoken to?", ar-EG: "في حد لسه محشور وبيرد لما بتكلموه؟"}
+  - flag: chemical_exposure
+    reason: Chemical exposure with a reported patient triggers draft HIGH ambulance; do not infer poisoning or injury severity.
+    question: {en: "What substance contacted the person, and what symptoms are reported?", ar-EG: "إيه المادة اللي اتعرض لها الشخص وعنده أعراض إيه؟"}
+  - flag: confined_space_incident
+    reason: Confined-space danger triggers draft HIGH rescue; gas and oxygen deficiency remain unconfirmed.
+    question: {en: "What is known about the person inside from your current position?", ar-EG: "إيه اللي تعرفه عن حالة الشخص اللي جوه من مكانك الحالي؟"}
+  - flag: electrical_hazard
+    reason: Electrical hazard triggers draft HIGH fire/rescue; contact injury and flames must be established separately.
+    question: {en: "Has anyone contacted the equipment, and are flames or smoke reported?", ar-EG: "في حد لمس المعدة وفي لهب أو دخان؟"}
+  - flag: allergy_reported
+    reason: Reported allergy needs dispatcher assessment; no standalone urgency rule is approved.
+    question: {en: "Is the person having trouble breathing?", ar-EG: "الشخص عنده صعوبة في التنفس؟"}
+  - flag: animal_bite
+    reason: Animal bite (scorpion, snake, stray dog) triggers draft MEDIUM ambulance; existing injury rules still apply.
+    question: {en: "What animal bit them, and where is the injury?", ar-EG: "إيه الحيوان اللي عضه ومكان الإصابة فين؟"}
+  - flag: heat_exposure
+    reason: Heat exposure triggers draft MEDIUM ambulance; existing rules raise it if the person does not respond.
+    question: {en: "Does the person respond when spoken to?", ar-EG: "الشخص بيرد لما بتكلموه؟"}
+  - flag: pregnancy_bleeding
+    reason: Bleeding in pregnancy triggers draft HIGH ambulance; confirm amount and whether it continues.
+    question: {en: "How much bleeding is there, and is it continuing?", ar-EG: "كمية النزيف قد إيه ولسه مستمر؟"}
+  - flag: diabetes_related_problem
+    reason: Reported blood-sugar problem triggers draft MEDIUM ambulance; symptoms do not confirm a diagnosis.
+    question: {en: "Does the person respond when spoken to?", ar-EG: "الشخص بيرد لما بتكلموه؟"}
+  - flag: water_flooding
+    reason: Flooding triggers draft MEDIUM fire/civil protection; confirm whether anyone is trapped or in the water.
+    question: {en: "Is anyone trapped or in the water?", ar-EG: "في حد محبوس أو جوه الميه؟"}
+  - flag: chemical_spill
+    reason: Chemical spill triggers draft HIGH fire/rescue; do not assume gas, flames or poisoning.
+    question: {en: "What substance spilled, and has anyone been exposed?", ar-EG: "إيه المادة اللي اتكبت وفي حد اتعرض لها؟"}
+  - flag: lift_entrapment
+    reason: Lift entrapment triggers draft MEDIUM fire/civil protection; existing danger rules still apply.
+    question: {en: "Is anyone hurt or having trouble breathing inside?", ar-EG: "في حد جوه مصاب أو مش عارف يتنفس؟"}
+  - flag: stalking_or_harassment
+    reason: Reported stalking or harassment triggers draft MEDIUM police; existing violence and weapon rules still apply.
+    question: {en: "Is the person nearby now, and what are they doing?", ar-EG: "الشخص قريب منك دلوقتي وبيعمل إيه؟"}
+  - flag: suspicious_package
+    reason: Suspicious package triggers draft HIGH police and MEDIUM fire standby; explosives are not established.
+    question: {en: "Where exactly is the package and what can you see from your current position?", ar-EG: "الطرد فين بالظبط وشايف إيه من مكانك الحالي؟"}
+  - flag: arson_attempt
+    reason: Deliberate fire-setting triggers CRITICAL police and MEDIUM fire standby; an attempt does not establish flames.
+    question: {en: "Can you see flames, and is anyone still inside?", ar-EG: "شايف لهب وفي حد لسه جوه؟"}
+  - flag: weapon_assault
+    reason: Reported weapon attack needs dispatcher assessment; a wound must not be assumed.
+    question: {en: "Has anyone been struck or injured?", ar-EG: "في حد اتضرب أو اتصاب؟"}
+rules:
+  - id: AMB-16
+    service: ambulance
+    level: HIGH
+    description: Reported partial or complete digit amputation; provisional project policy, not a validated dispatch protocol.
+    when:
+      - all: {digit_amputation: "yes"}
+  - id: AMB-14
+    service: ambulance
+    level: HIGH
+    description: Person caught or crushed by machinery/load (owner-selected draft November 19).
+    when:
+      - all: {machinery_entrapment: "yes"}
+  - id: AMB-15
+    service: ambulance
+    level: HIGH
+    description: Chemical exposure with a reported injured or unwell person (owner-selected draft November 19).
+    when:
+      - all: {chemical_exposure: "yes", patient_present: "yes"}
+  - id: FIRE-07
+    service: fire
+    level: HIGH
+    description: Machinery rescue, chemical spill, confined-space danger or electrical hazard (owner-selected draft November 19).
+    when:
+      - all: {machinery_entrapment: "yes"}
+      - all: {chemical_spill: "yes"}
+      - all: {confined_space_incident: "yes"}
+      - all: {electrical_hazard: "yes"}
+  - id: AMB-01
+    service: ambulance
+    level: CRITICAL
+    description: Caller reports absent breathing.
+    when:
+      - all: {breathing_absent: "yes"}
+  - id: AMB-02
+    service: ambulance
+    level: CRITICAL
+    description: Does not respond to voice.
+    when:
+      - all: {responds_to_voice: "no"}
+  - id: AMB-03
+    service: ambulance
+    level: CRITICAL
+    description: Choking with loss of consciousness while current responsiveness is unknown. A caller who is the patient and is talking responds, so this falls to AMB-08 HIGH; no response scores CRITICAL via AMB-02.
+    uncertainty_reason: "Choking with loss of consciousness; confirm whether the person responds now."
+    when:
+      - all: {choking: "yes", lost_consciousness: "yes"}
+        unknown: [responds_to_voice]
+  - id: AMB-04
+    service: ambulance
+    level: CRITICAL
+    description: Severe bleeding or gunshot/stab wound.
+    when:
+      - all: {severe_bleeding: "yes"}
+      - all: {gunshot_or_stab: "yes"}
+  - id: AMB-05
+    service: ambulance
+    level: CRITICAL
+    description: Highway or high-speed pedestrian impact.
+    when:
+      - all: {pedestrian_struck: "yes", high_speed_or_highway: "yes"}
+  - id: AMB-06
+    service: ambulance
+    level: CRITICAL
+    description: People inside or trapped with flames or collapse.
+    when:
+      - all: {people_inside_or_trapped: "yes", flames_visible: "yes"}
+      - all: {people_inside_or_trapped: "yes", structure_collapse: "yes"}
+  - id: AMB-07
+    service: ambulance
+    level: CRITICAL
+    description: Person inside not answering with flames or smoke.
+    when:
+      - all: {person_inside_not_answering: "yes", flames_visible: "yes"}
+      - all: {person_inside_not_answering: "yes", smoke_visible: "yes"}
+  - id: AMB-08
+    service: ambulance
+    level: HIGH
+    description: Serious symptoms or causes listed in the build plan.
+    when:
+      - all: {chest_pain: "yes"}
+      - all: {breathing_difficulty: "yes"}
+      - all: {sudden_weakness_or_speech_change: "yes"}
+      - all: {poison_or_overdose: "yes"}
+      - all: {caustic_or_battery_swallowed: "yes"}
+      - all: {submersion: "yes"}
+      - all: {fall_from_height: "yes"}
+      - all: {lost_consciousness: "yes"}
+      - all: {seizure_or_stiffness: "yes"}
+      - all: {choking: "yes"}
+  - id: AMB-17
+    service: ambulance
+    level: HIGH
+    description: Injured or unwell person reported after a crash, pedestrian impact or attack; mirrors POL-03 so police is not sent alone to a patient.
+    when:
+      - all: {road_crash: "yes", patient_present: "yes"}
+      - all: {pedestrian_struck: "yes", patient_present: "yes"}
+      - all: {violence_in_progress: "yes", patient_present: "yes"}
+      - all: {weapon_assault: "yes", patient_present: "yes"}
+  - id: AMB-20
+    service: ambulance
+    level: HIGH
+    description: Ongoing attack, arson or threat putting several/many people or a crowd at risk; ambulance stages nearby until the scene is safe (owner decision November 24). A single person threatened but unhurt stays police-only.
+    when:
+      - all: {weapon_assault: "yes", victim_count: several}
+      - all: {weapon_assault: "yes", victim_count: many}
+      - all: {weapon_assault: "yes", large_crowd: "yes"}
+      - all: {violence_in_progress: "yes", victim_count: several}
+      - all: {violence_in_progress: "yes", victim_count: many}
+      - all: {violence_in_progress: "yes", large_crowd: "yes"}
+      - all: {arson_attempt: "yes", victim_count: several}
+      - all: {arson_attempt: "yes", victim_count: many}
+      - all: {arson_attempt: "yes", large_crowd: "yes"}
+      - all: {threat_to_harm: "yes", victim_count: several}
+      - all: {threat_to_harm: "yes", victim_count: many}
+      - all: {threat_to_harm: "yes", large_crowd: "yes"}
+      - all: {threat_to_kill: "yes", victim_count: several}
+      - all: {threat_to_kill: "yes", victim_count: many}
+      - all: {threat_to_kill: "yes", large_crowd: "yes"}
+  - id: AMB-09
+    service: ambulance
+    level: HIGH
+    description: Crash or pedestrian impact with no reported patient-state information.
+    uncertainty_reason: "Patient condition is unknown after a reported impact; confirm injury and responsiveness."
+    when:
+      - all: {road_crash: "yes"}
+        unknown: &patient_state [patient_present, breathing_absent, breathing_difficulty, responds_to_voice, lost_consciousness, severe_bleeding, minor_bleeding, chest_pain, seizure_or_stiffness, sudden_weakness_or_speech_change, choking, severe_pain]
+      - all: {pedestrian_struck: "yes"}
+        unknown: *patient_state
+  - id: AMB-10
+    service: ambulance
+    level: HIGH
+    description: Infant with any reported cause flag (build-plan starter rule).
+    when:
+      - all: {age_group: infant, road_crash: "yes"}
+      - all: {age_group: infant, pedestrian_struck: "yes"}
+      - all: {age_group: infant, high_speed_or_highway: "yes"}
+      - all: {age_group: infant, fall: "yes"}
+      - all: {age_group: infant, fall_from_height: "yes"}
+      - all: {age_group: infant, burn_or_scald: "yes"}
+      - all: {age_group: infant, poison_or_overdose: "yes"}
+      - all: {age_group: infant, caustic_or_battery_swallowed: "yes"}
+      - all: {age_group: infant, submersion: "yes"}
+      - all: {age_group: infant, electric_shock: "yes"}
+      - all: {age_group: infant, labour: "yes"}
+      - all: {age_group: infant, gunshot_or_stab: "yes"}
+      - all: {age_group: infant, fracture: "yes"}
+      - all: {age_group: infant, head_injury: "yes"}
+  - id: AMB-11
+    service: ambulance
+    level: MEDIUM
+    description: Burns, falls, severe pain, minor bleeding, electric shock, labour, animal bite, heat exposure, blood-sugar problem, fracture or head injury; higher rules take precedence.
+    when:
+      - all: {burn_or_scald: "yes"}
+      - all: {fall: "yes"}
+      - all: {severe_pain: "yes"}
+      - all: {minor_bleeding: "yes"}
+      - all: {electric_shock: "yes"}
+      - all: {labour: "yes"}
+      - all: {animal_bite: "yes"}
+      - all: {heat_exposure: "yes"}
+      - all: {diabetes_related_problem: "yes"}
+      - all: {fracture: "yes"}
+      - all: {head_injury: "yes"}
+  - id: AMB-12
+    service: ambulance
+    level: HIGH
+    description: Electric shock with loss of consciousness (rubric HIGH).
+    when:
+      - all: {electric_shock: "yes", lost_consciousness: "yes"}
+  - id: AMB-13
+    service: ambulance
+    level: HIGH
+    description: Smoke with a person still inside (rubric general rule 4).
+    when:
+      - all: {smoke_visible: "yes", people_inside_or_trapped: "yes"}
+  - id: AMB-18
+    service: ambulance
+    level: HIGH
+    description: Explosion (often a gas cylinder) or structural collapse unless nobody is reported hurt, or bleeding in pregnancy (owner-selected Egypt draft November 24).
+    uncertainty_reason: "Explosion or collapse with no statement on injuries; confirm whether anyone is hurt."
+    when:
+      - all: {explosion: "yes", patient_present: "yes"}
+      - all: {explosion: "yes"}
+        unknown: [patient_present]
+      - all: {structure_collapse: "yes", patient_present: "yes"}
+      - all: {structure_collapse: "yes"}
+        unknown: [patient_present]
+      - all: {pregnancy_bleeding: "yes"}
+  - id: AMB-19
+    service: ambulance
+    level: CRITICAL
+    description: Crash or pedestrian impact with several or many victims (microbus, tok-tok, bus) unless nobody is reported hurt (owner-selected Egypt draft November 24).
+    uncertainty_reason: "Multi-victim impact with no statement on injuries; confirm how many people are hurt."
+    when:
+      - all: {road_crash: "yes", victim_count: several, patient_present: "yes"}
+      - all: {road_crash: "yes", victim_count: several}
+        unknown: [patient_present]
+      - all: {road_crash: "yes", victim_count: many, patient_present: "yes"}
+      - all: {road_crash: "yes", victim_count: many}
+        unknown: [patient_present]
+      - all: {pedestrian_struck: "yes", victim_count: several, patient_present: "yes"}
+      - all: {pedestrian_struck: "yes", victim_count: several}
+        unknown: [patient_present]
+      - all: {pedestrian_struck: "yes", victim_count: many, patient_present: "yes"}
+      - all: {pedestrian_struck: "yes", victim_count: many}
+        unknown: [patient_present]
+  - id: FIRE-01
+    service: fire
+    level: CRITICAL
+    description: Flames or smoke with people inside or a person not answering inside.
+    when:
+      - all: {flames_visible: "yes", people_inside_or_trapped: "yes"}
+      - all: {smoke_visible: "yes", people_inside_or_trapped: "yes"}
+      - all: {flames_visible: "yes", person_inside_not_answering: "yes"}
+      - all: {smoke_visible: "yes", person_inside_not_answering: "yes"}
+  - id: FIRE-02
+    service: fire
+    level: CRITICAL
+    description: Building fire or smoke with evacuation explicitly incomplete or unconfirmed.
+    uncertainty_reason: "Building occupancy/evacuation is unconfirmed; do not assume everyone is out."
+    when:
+      - all: {flames_visible: "yes", location_type: building, everyone_out: "no"}
+      - all: {smoke_visible: "yes", location_type: building, everyone_out: "no"}
+      - all: {flames_visible: "yes", location_type: building}
+        unknown: [everyone_out]
+      - all: {smoke_visible: "yes", location_type: building}
+        unknown: [everyone_out]
+  - id: FIRE-03
+    service: fire
+    level: CRITICAL
+    description: Crash with flames, fire/smoke in a tunnel, or structural collapse.
+    when:
+      - all: {road_crash: "yes", flames_visible: "yes"}
+      - all: {flames_visible: "yes", in_tunnel: "yes"}
+      - all: {smoke_visible: "yes", in_tunnel: "yes"}
+      - all: {structure_collapse: "yes"}
+  - id: FIRE-04
+    service: fire
+    level: HIGH
+    description: Active flames, explosion, fuel leak after a crash, or gas leaking inside a building (explosion risk, owner report November 24).
+    when:
+      - all: {flames_visible: "yes"}
+      - all: {explosion: "yes"}
+      - all: {gas_or_fuel_leak: "yes", road_crash: "yes"}
+      - all: {gas_or_fuel_leak: "yes", location_type: building}
+  - id: FIRE-05
+    service: fire
+    level: HIGH
+    description: Visible smoke inside a building (rubric HIGH); higher rules take precedence.
+    when:
+      - all: {smoke_visible: "yes", location_type: building}
+  - id: FIRE-06
+    service: fire
+    level: MEDIUM
+    description: Reported gas/fuel leak or suspected carbon monoxide; higher rules take precedence.
+    when:
+      - all: {gas_or_fuel_leak: "yes"}
+      - all: {suspected_carbon_monoxide: "yes"}
+  - id: FIRE-08
+    service: fire
+    level: HIGH
+    description: Outdoor water rescue (canal/Nile, including a vehicle crashed into water) or outdoor electrocution such as a street wire (owner-selected Egypt draft November 24).
+    when:
+      - all: {submersion: "yes", location_type: outdoors}
+      - all: {submersion: "yes", road_crash: "yes"}
+      - all: {electric_shock: "yes", location_type: outdoors}
+  - id: FIRE-09
+    service: fire
+    level: MEDIUM
+    description: Civil-protection standby for a suspicious package, arson attempt, lift entrapment or flooding (owner-selected Egypt draft November 24).
+    when:
+      - all: {suspicious_package: "yes"}
+      - all: {arson_attempt: "yes"}
+      - all: {lift_entrapment: "yes"}
+      - all: {water_flooding: "yes"}
+  - id: POL-01
+    service: police
+    level: CRITICAL
+    description: Weapon, ongoing violence, current threat of deliberate harm, attempted arson or weapon assault (owner correction November 19).
+    when:
+      - all: {weapon_present: "yes"}
+      - all: {violence_in_progress: "yes"}
+      - all: {threat_to_kill: "yes"}
+      - all: {threat_to_harm: "yes"}
+      - all: {arson_attempt: "yes"}
+      - all: {weapon_assault: "yes"}
+  - id: POL-02
+    service: police
+    level: HIGH
+    description: Ongoing crime, hit-and-run, dangerous driver, missing or vulnerable person, or a gunshot/stab wound.
+    when:
+      - all: {crime_in_progress: "yes"}
+      - all: {hit_and_run: "yes"}
+      - all: {dangerous_driver: "yes"}
+      - all: {missing_person: "yes"}
+      - all: {vulnerable_person_at_risk: "yes"}
+      - all: {gunshot_or_stab: "yes"}
+  - id: POL-03
+    service: police
+    level: HIGH
+    description: Road crash with a reported patient/injury indicator (patient_present is inferred from injury signs; see PATIENT_SIGNS in rules.py).
+    when:
+      - all: {road_crash: "yes", patient_present: "yes"}
+      - all: {road_crash: "yes", submersion: "yes"}
+  - id: POL-04
+    service: police
+    level: HIGH
+    description: Road hazard on a highway or in a tunnel.
+    when:
+      - all: {road_blocked_or_hazard: "yes", high_speed_or_highway: "yes"}
+      - all: {road_blocked_or_hazard: "yes", in_tunnel: "yes"}
+  - id: POL-05
+    service: police
+    level: MEDIUM
+    description: Fire cordon at a building or explicit road incident.
+    when:
+      - all: {flames_visible: "yes", location_type: building}
+      - all: {flames_visible: "yes", road_crash: "yes"}
+      - all: {flames_visible: "yes", road_blocked_or_hazard: "yes"}
+      - all: {flames_visible: "yes", high_speed_or_highway: "yes"}
+      - all: {flames_visible: "yes", in_tunnel: "yes"}
+  - id: POL-06
+    service: police
+    level: MEDIUM
+    description: Crash blocking a road with explicit absence of patients (rubric MEDIUM).
+    when:
+      - all: {road_crash: "yes", road_blocked_or_hazard: "yes", patient_present: "no"}
+  - id: POL-07
+    service: police
+    level: HIGH
+    description: Pedestrian hit (drivers often flee), crash drawing a crowd, multi-victim crash, structural collapse or suspicious package (owner-selected Egypt draft November 24).
+    when:
+      - all: {pedestrian_struck: "yes"}
+      - all: {road_crash: "yes", large_crowd: "yes"}
+      - all: {road_crash: "yes", victim_count: several}
+      - all: {road_crash: "yes", victim_count: many}
+      - all: {structure_collapse: "yes"}
+      - all: {suspicious_package: "yes"}
+  - id: POL-08
+    service: police
+    level: MEDIUM
+    description: Scene cordon/report for an explosion or outdoor drowning, or reported stalking/harassment (owner-selected Egypt draft November 24).
+    when:
+      - all: {explosion: "yes"}
+      - all: {submersion: "yes", location_type: outdoors}
+      - all: {stalking_or_harassment: "yes"}
