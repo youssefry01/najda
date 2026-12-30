@@ -6,8 +6,11 @@
 \rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Pipeline} & \textcolor{white}{\sffamily\bfseries\small Trigger} & \textcolor{white}{\sffamily\bfseries\small What it does}\\
 \endhead
 \bottomrule\endlastfoot
-\textbf{AI service CI} & Every push and pull request & Installs dependencies, runs the registry and export tests, builds the Docker image.\\
-\textbf{Mobile CI} & Pull request & Gets dependencies, generates localisation, runs static analysis.\\
+\textbf{AI service CI} & Every push and pull request & Installs dependencies, runs the triage tests, builds the Docker image.\\
+\textbf{Backend CI} & Pull request and main & Builds the backend and runs its tests.\\
+\textbf{Web CI} & Pull request and main & Static analysis, type check, unit tests and a check for known vulnerabilities.\\
+\textbf{Full workflow} & Pull request and main & Starts PostgreSQL 17, the packaged backend, the web console and a local identity service, and runs the browser and workflow tests.\\
+\textbf{Mobile CI} & Pull request & Gets dependencies, generates localisation, runs static analysis and the tests.\\
 \textbf{Build test APK} & Manual & Builds a private test APK with a test keystore after analysis.\\
 \textbf{Release mobile} & Pushed version tag & Builds the production APK with the release keystore after analysis and publishes it to GitHub Releases.\\
 \end{longtable}}

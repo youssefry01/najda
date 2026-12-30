@@ -21,7 +21,7 @@ Most dispatch demos are a single dashboard pretending to coordinate things. NAJD
 | Role | Surface | How they get an account |
 |---|---|---|
 | **Citizen** | `/emergency` (web) · mobile app | Self-registers (email + password with a one-time code sent to verify the email address, or Google) |
-| **Dispatcher** | `/dispatch` | Admin-provisioned |
+| **Dispatcher** | `/dispatch` (also files reports for people who phone in) | Admin-provisioned |
 | **Ambulance Crew · Police · Firefighter · First Responder** | `/responder` (web) · mobile app | Admin-provisioned, or approved from a citizen's application |
 | **Hospital Staff** | `/hospital` | Admin-provisioned, linked to a facility |
 | **Facility Manager** | `/manager` (web) | Admin-provisioned, linked to **one** facility; runs that facility's units and staff (a hospital's manager also works `/hospital`) |
@@ -32,6 +32,14 @@ Citizen and Responder also have a native mobile app — see [Mobile](#mobile) be
 ### Facility managers
 
 A manager runs exactly one facility, and the **type of that facility decides what they may create**: a hospital or ambulance station runs ambulances, a fire station fire trucks, a police station police cars; staff accounts are limited to the matching roles (a hospital may employ hospital staff and ambulance crews). The server fills in the unit type, the role and the facility — the client cannot choose them — and every manager action is audited. Deleting a unit warns first; a unit with mission history is **retired** (hidden and unusable) instead of erased, so the operational record is never destroyed.
+
+### Reports by phone
+
+Someone without the app can call, and the dispatcher files the report for them: caller's name and number, category, what happened, and where (address search, a pin, or pasted coordinates). Open incidents nearby are shown while filling it in, so a second call about the same event joins the first. From there a phone report is an ordinary incident: same queue, units, map, hospital handoff and history.
+
+### Several dispatchers, one queue
+
+An incident has **one owner at a time**. A dispatcher takes it (or owns it by filing it or assigning the first unit), and only the owner changes it, while everyone else watches live. A colleague can take it over with a reason. If the owner goes offline, the incident returns to the shared queue and the others are alerted. Every step is recorded in the incident's timeline.
 
 ### Reporting, for yourself or someone else
 
@@ -50,7 +58,7 @@ Citizens and responders both file reports. The first question is *who needs help
 │  (Citizen +    │          │
 │   Responder)   │          ├──► Firebase Admin SDK (identity, account sync tooling,FCM push)
 └──────┬─────────┘          ├──► Supabase Storage (private, signed URLs)
-       │                    ├──► OpenRouter (AI priority + duplicate suggestion)
+       │                    ├──► AI service (ai/: emergency triage) + OpenRouter (priority, duplicates, media)
        │                    ├──► Brevo (transactional email — registration OTP codes)
        │                    ├──► Didit (identity verification — signed webhooks + status API)
        │                    └──► OSM / Nominatim / OSRM (facilities, geocoding, routing)
@@ -62,7 +70,7 @@ Citizens and responders both file reports. The first question is *who needs help
 - **Firebase is identity and push delivery.** Email + password (with a one-time-code-verified email), Google, and admin-issued password flows all converge on the same account model — Postgres is the single source of truth for roles, permissions, and everything that's actually happened. A citizen registering with email never gets a Firebase account or a database row until they've proven they control the address with a one-time code, closing off account-squatting entirely for that path. Push notifications ride on Firebase Cloud Messaging, which is free on the Spark plan: the backend sends through the Admin SDK it already has, so no Cloud Functions or paid plan are involved.
 - **Facilities are unified.** Hospitals, fire stations, police stations, and ambulance stations are one `Facility` entity with a `facilityType` column — a `registered` flag (auto-set the moment real staff or a unit is linked) distinguishes staffed locations from geographic data points pulled in from OpenStreetMap.
 - **Shifts gate everything.** A response unit can't receive a mission unless someone is actively on shift for it as `LEAD` — the direct implementation of "a vehicle isn't a driver," carried through every authorization check on missions and hospital transfers.
-- **Live by default.** WebSocket push keeps every open console and app in sync with incident, mission, unit, and notification state — screens react to what changed instead of polling for it.
+- **Live by default.** WebSocket push keeps every open console and app in sync with incident, mission, unit, and notification state. Where a network or extension blocks WebSockets, the screens refresh over plain HTTPS every few seconds instead, and say so.
 - **AI recommends, humans decide.** Priority scoring and duplicate-incident suggestions are both advisory, both dismissible, and neither one ever assigns anything on its own.
 
 ## Notifications
@@ -88,6 +96,7 @@ Push is opt-in per device: a switch in the web bell/inbox and in the app's Setti
 - Reporting requires a **verified identity** (Didit: ID photo + liveness + face match, a free tier of 500 per month). NAJDA keeps only the outcome — never the ID or the photos — it is decided solely by the backend from Didit's signed webhooks (an approval is re-confirmed with Didit before it counts), it can be switched on gradually (off by default, with a grandfather date for existing accounts), and the screen that asks for it always shows the emergency numbers. An admin override covers testing and people whose ID cannot be scanned.
 - Addresses are structured (governorate, city, street and building, optional landmark) and validated identically on every client and on the server.
 - Submitting an incident is idempotent: a client can retry a report whose response was lost (the mobile app's offline outbox does exactly this) without ever creating a duplicate.
+- The live connection requires the same sign-in as the API, and only ever says *that* something changed, never what.
 - Every real permission check lives in the backend service layer, enforced independently of anything the frontend does — client-side role gating exists purely for a responsive UI, never as the actual security boundary.
 - An admin-only reconciliation tool detects and resolves drift between Firebase accounts and database rows — genuinely useful when developing against one shared Firebase project across local and production environments.
 - Terms and Privacy are published as immutable versions by Super Admins. When a version is marked as a material change, every signed-in user (web and mobile) must accept it again before continuing, and each acceptance records where it was given.
@@ -116,7 +125,10 @@ najda/
 │   ├── Dockerfile · .dockerignore · .env.example
 ├── mobile/              Flutter companion app (Citizen + Responder) — see mobile/README.md
 │   └── .env.example (+ one env file per flavor, git-ignored)
-├── docker-compose.yml   Full local stack: Postgres + backend + web
+├── ai/                  Emergency triage service (FastAPI) — see ai/README.md
+├── docs/                Software engineering documentation and diagrams
+├── book/                Graduation project book (LaTeX)
+├── docker-compose.yml   Full local stack: Postgres + AI service + backend + web
 ├── .env.example         Postgres credentials + the web app's PUBLIC build settings (copy to .env)
 └── ...
 ```
@@ -131,7 +143,7 @@ Three env files, because three different things need them:
 
 | File | Holds | Read by |
 |---|---|---|
-| `./.env` (from `.env.example`) | Postgres credentials, the Firebase key's host path, and the web app's **public** `NEXT_PUBLIC_*` values | `docker compose` itself: the web values are **build arguments** (compiled into the browser bundle) |
+| `./.env` (from `.env.example`) | Postgres credentials, the Firebase key's host path, `AI_API_KEY` (required: any long random value, shared by the backend and the AI service), and the web app's **public** `NEXT_PUBLIC_*` values | `docker compose` itself: the web values are **build arguments** (compiled into the browser bundle) |
 | `backend/.env` (from `backend/.env.example`) | Firebase, Supabase, OpenRouter, Brevo, Didit, encryption and bootstrap secrets | the backend container, at run time |
 | `web/.env` (from `web/.env.example`) | the Next.js server's Firebase Admin credentials | the web container, at run time |
 
@@ -146,6 +158,7 @@ docker compose up --build
 | Service | URL | Notes |
 |---|---|---|
 | Web | http://localhost:3000 | Next.js (standalone build, non-root, health-checked) |
+| AI service | internal only | needs a model: Ollama on your machine by default, see `ai/README.md`. Without one, reports simply get no AI triage |
 | Backend | http://localhost:8080 | health: `/api/health`; Flyway applies every migration on start |
 | Postgres | 127.0.0.1:5432 | bound to this machine only; data persists in the `postgres_data` volume |
 

@@ -14,7 +14,7 @@
 \textbf{TC-06} & Complete Didit verification; replay the same webhook; send a webhook with a bad signature. & Status VERIFIED once; replay ignored; bad signature rejected. & FR-ID-01--03\\
 \textbf{TC-07} & Publish a Terms version that requires acceptance; call a protected endpoint. & 403 LEGAL\_\allowbreak{}CONSENT\_\allowbreak{}REQUIRED until accepted; users notified. & FR-LEG-01--02, UC-57\\
 \textbf{TC-08} & Submit a report with GPS; repeat the same request id. & One incident; dispatchers notified once; the repeat returns the same incident. & FR-REP-01, FR-REP-03\\
-\textbf{TC-09} & Submit with coordinates outside Egypt, and a manual pin 1 km from the device. & Both refused with the reason. & FR-REP-02, BR-16\\
+\textbf{TC-09} & Submit with coordinates outside Egypt, and a manual pin 1 km from the device. & Both refused with the reason. & FR-REP-02, BR-15\\
 \textbf{TC-10} & Submit a second report while one is active. & 409 conflict. & FR-REP-04\\
 \textbf{TC-11} & Submit offline; restore connectivity. & Report arrives automatically exactly once. & FR-REP-13, UC-28\\
 \textbf{TC-12} & Report for someone else with sharing on; read the incident’s medical profile as a dispatcher. & Profile not shared. & FR-MED-04\\
@@ -36,4 +36,14 @@
 \textbf{TC-28} & Switch to Arabic on web and mobile. & Right-to-left layout and Arabic notification text. & FR-PLT-01, FR-NOT-02\\
 \textbf{TC-29} & Stop the language-model provider and submit a report. & Report created; no priority; dispatcher can retry later. & FR-DSP-02\\
 \textbf{TC-30} & Open the status endpoint with the database stopped. & 503 with database DOWN. & FR-PLT-02\\
+\textbf{TC-31} & File a phone report, send it twice, correct it, then cancel it by dispatch. & One incident; the correction is saved; the caller’s number is visible to dispatch only. & FR-DSP-15, FR-DSP-16, BR-45, UC-65\\
+\textbf{TC-32} & Two dispatchers take the same incident at the same moment. & Exactly one becomes the owner. & FR-DSP-17, UC-66\\
+\textbf{TC-33} & Act on a colleague’s incident, then take it over with a reason. & Refused first; allowed after the take-over; both in the timeline. & FR-DSP-18, FR-DSP-20\\
+\textbf{TC-34} & The first ambulance refuses; a second one takes the patient to hospital. & The incident returns to the queue, then ends RESOLVED. & FR-FLD-05, FR-HOS-03, BR-26\\
+\textbf{TC-35} & Close an incident as a duplicate while units are on the way. & The units are free again; the duplicate is closed. & FR-DSP-03, BR-20\\
+\textbf{TC-36} & Cancel the mission of an ambulance that has chosen a hospital. & The hospital no longer expects the patient. & FR-HOS-05\\
+\textbf{TC-37} & Connect to the live channel without signing in; listen while data changes. & Refused without a sign-in; messages contain no data. & FR-PLT-07, NFR-SEC-08\\
+\textbf{TC-38} & Block the WebSocket and file an incident from another console. & The console says so and still shows the incident. & FR-PLT-08, NFR-REL-05\\
+\textbf{TC-39} & An Admin tries to take over a Super Admin account; an account is disabled while signed in. & Refused; the disabled account is locked out at once. & FR-IAM-14\\
+\textbf{TC-40} & A crew accepts a mission without ever sharing a position. & The route is drawn from the station. & FR-FLD-08\\
 \end{longtable}}

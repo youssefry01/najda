@@ -31,8 +31,8 @@ The design of \ProjectName{} follows from the requirements of \cref{chap:require
 console --- talk to one Spring Boot API over REST and a STOMP WebSocket. The API persists to PostgreSQL and integrates
 with external providers for identity and push messaging (Firebase), object storage (Supabase), language-model
 triage (OpenRouter), e-mail (Brevo), identity verification (Didit), and maps, routing and geocoding
-(OpenStreetMap services). A separate AI model service is reached only by the backend, over an authenticated
-internal interface.
+(OpenStreetMap services). A separate AI service is reached only by the backend, over an authenticated
+interface. Emergency devices in buildings call the API directly with signed requests.
 
 \subsection{Backend structure}
 The backend is a single deployable Spring Boot application organised by feature module (\cref{fig:modules}). Every
@@ -50,7 +50,7 @@ Both clients are layered so that screens contain no business logic (\cref{fig:cl
 Riverpod providers and go\_router with role-aware routing, over core services for the HTTP client, the STOMP
 connection, push, storage and the offline outbox. On the web, App Router routes host role workspaces built from
 components, with server state cached by TanStack Query, UI state in Zustand stores and live updates arriving through
-STOMP subscriptions that invalidate the relevant queries.
+one signed-in STOMP connection that invalidates the relevant queries, with an HTTPS backup when it is blocked.
 
 \diagramwide{arch_clients.png}{Layering of the Flutter mobile app and the Next.js web console.}{fig:clients}
 
@@ -61,7 +61,8 @@ After a report is committed, two asynchronous jobs call a language model through
 temperature zero, so the same input gives the same output. \emph{Priority classification} turns the category, the
 optional text message and the context into one of \code{CRITICAL}, \code{HIGH}, \code{MEDIUM} or \code{LOW} with a
 confidence value, stored on the incident. \emph{Duplicate detection} compares the new report with open incidents of the
-same category within 2\,km and 120 minutes and stores a suggested duplicate with a confidence value. Both jobs are
+same category within 2\,km and 120 minutes and stores a suggested duplicate with a confidence value. Attached audio and video are
+transcribed and photos described through the same gateway, so both jobs can use them. Both jobs are
 guarded: a time-out, a missing key or a provider error is logged and the incident is unaffected, and a dispatcher can
 retry. A configuration switch disables AI entirely, and it disables itself when no key is configured.
 
@@ -70,34 +71,48 @@ The model's output is displayed next to the report; it never changes what a disp
 or reorders access to a report. Confirming a duplicate, in particular, is always a dispatcher's action.
 \end{designnote}
 
-\subsection{The AI model service}
-A separate Python (FastAPI) service hosts versioned machine-learning pipelines behind an API key, on the internal
-network only. A \emph{model} is a folder containing the fitted pipeline, a manifest that is the contract (features,
-types, units, ranges, labels, metrics and hashes) and golden test cases. A registry file selects the active version and
-optional shadow versions, so a model can be rolled forward or back by editing one value. At start-up each package is
-verified --- the file hash against the manifest and the library versions against the training environment --- and a
-faulty package is reported as degraded on the health endpoint without taking other models down.
-\Cref{tab:ai-endpoints} lists its endpoints. The backend contains the matching typed client, so a trained model can be
-attached to the patient-vitals stream; the first clinical model is planned work (\cref{sec:future-work}).
+\subsection{The AI service}
+A separate Python (FastAPI) service gives a second, more detailed opinion about one to two minutes after the first. It is
+built so that the language model never chooses the urgency itself:
+\begin{enumerate}
+  \item \emph{Understand.} The model splits the report into phrases and settles who is meant and what is denied.
+  \item \emph{Extract.} A second call answers about 70 questions with yes, no or unknown, each with an exact quote. An answer
+        whose quote is not in the report word for word is discarded.
+  \item \emph{Score.} Fixed rules, kept in a configuration file and run in plain code, turn the facts into an urgency for the
+        ambulance, fire and police services.
+\end{enumerate}
+The result contains the caller's own words, the rules that applied and questions for the dispatcher to ask, in English or
+Egyptian Arabic. The backend stores it on the incident; a failed analysis is repeated after 1, 3, 10 and 20 minutes and then
+given up, and the incident keeps its first priority. The model runs locally through Ollama or through any provider
+with an OpenAI-compatible interface. \Cref{tab:ai-endpoints} lists the endpoints.
+
+\begin{caution}[The triage rules are a draft]
+The rules have not been validated by emergency physicians. They support a dispatcher and must be reviewed clinically
+before any real use (\cref{sec:future-work}).
+\end{caution}
 
 \input{generated/ai_endpoints}
 
 \section{Data Model}\label{sec:persistence}
 
-The database has 26 tables managed by Flyway migrations. Entities use \code{bigint} identity keys, most timestamps are
+The database has 32 tables managed by Flyway migrations. Entities use \code{bigint} identity keys, most timestamps are
 \code{timestamptz}, enumerations are stored as strings with check constraints, and rows that are updated
 concurrently (incidents and missions) carry a \code{version} column for optimistic locking. The model is shown in two
 parts that share the \code{users} entity: identity, medical and notification data (\cref{fig:erd-identity}) and the
-operational model of facilities, units, incidents and missions (\cref{fig:erd-ops}). Appendix~\ref{app:database} contains the
+operational model of facilities, units, incidents, missions and emergency devices (\cref{fig:erd-ops}). Appendix~\ref{app:database} contains the
 full data dictionary.
 
 \diagramwide{erd_identity.png}{Conceptual model of identity, medical profile, legal consent and notifications.}{fig:erd-identity}
-\diagram{erd_ops.png}{Conceptual model of facilities, units, incidents, missions and hospital transfers.}{fig:erd-ops}
+\diagram{erd_ops.png}{Conceptual model of facilities, units, incidents, missions, hospital transfers and emergency devices.}{fig:erd-ops}
 
 \subsection{Integrity rules in the schema}
 Several of the system's guarantees are enforced by the database itself rather than only by application code:
 \begin{itemize}
-  \item a unique index on (citizen, client request id) is the database-level guarantee behind idempotent submission;
+  \item unique indexes on (citizen, client request id) and (dispatcher, client request id) are the database-level guarantee
+        behind idempotent submission;
+  \item a check constraint ties each incident to its source: a phone call has a dispatcher and no citizen, every other
+        report has a citizen and no caller details;
+  \item a trigger refuses any change to the incident timeline;
   \item a unique constraint on the personal-unit owner gives each first responder exactly one personal unit, and plate
         numbers are unique;
   \item one hospital transfer per mission, one legal acceptance per user and version, and unique version numbers per
@@ -109,8 +124,8 @@ Several of the system's guarantees are enforced by the database itself rather th
 \section{Class Design}
 
 The class diagrams show the persistent domain model and the principal services. Only members that explain the design
-are listed. \Cref{fig:cls-ops} presents the operational domain: users, facilities, units, shifts, incidents, evidence,
-chat, missions, transfers and vitals. \Cref{fig:cls-identity} presents the identity and support domain, including the
+are listed. \Cref{fig:cls-ops} presents the operational domain: users, facilities, units, shifts, incidents and
+their timeline, evidence, chat, missions, transfers, vitals and emergency devices. \Cref{fig:cls-identity} presents the identity and support domain, including the
 medical profile with its embedded emergency contacts, responder applications, legal consent, notifications and audit.
 
 \diagram{cls_ops.png}{Operational domain classes.}{fig:cls-ops}
@@ -120,8 +135,11 @@ medical profile with its embedded emergency contacts, responder applications, le
 \code{IncidentServiceImpl} orchestrates a report's life and delegates to small collaborators: a location policy
 (where a report may come from), the caller-trust service over the pure trust policy, the asynchronous AI and
 geocoding services, and the mission service for cascading cancellations (\cref{fig:cls-dispatch-a}).
+\code{PhoneReportService} files reports for callers. \code{IncidentOwnership} is asked before every dispatcher action, and
+\code{IncidentTimeline} records each step in the same transaction.
 \code{MissionServiceImpl} takes a pessimistic lock on the unit row to serialise assignments, while optimistic version
-checks protect incidents and missions; event publishers wrap every broadcast so that it runs after commit
+checks protect incidents and missions; \code{IncidentLifecycle} alone decides what happens to an incident when a mission
+ends; event publishers wrap every broadcast so that it runs after commit
 (\cref{fig:cls-dispatch-b}).
 
 \diagramwide{cls_dispatch_a.png}{The incident service and its collaborators.}{fig:cls-dispatch-a}
@@ -150,7 +168,8 @@ Six entities have non-trivial life cycles. The diagrams show every transition th
 
 \subsection{Incident}
 An incident starts as \code{NEW}, may gain an AI priority (\code{AI\_PROCESSED}), becomes \code{ASSIGNED} when the first
-unit is offered the work, returns to \code{DISPATCHER\_REVIEW} if its last active mission is cancelled, and ends as
+unit is offered the work, returns to \code{DISPATCHER\_REVIEW} if its last active mission is rejected, cancelled or
+withdrawn, and ends as
 \code{RESOLVED} or \code{CANCELLED} (\cref{fig:st-incident}, \cref{tab:incident-states}).
 
 \diagramwide{st_incident.png}{Incident life cycle.}{fig:st-incident}
@@ -160,6 +179,11 @@ unit is offered the work, returns to \code{DISPATCHER\_REVIEW} if its last activ
 \code{IN\_PROGRESS} exists in the incident status enumeration and in the active-status sets, but no workflow enters it:
 field progress is carried by the mission statuses. It is reserved for future use.
 \end{caution}
+
+\begin{designnote}[Responsibility is separate from status]
+Who handles an incident is stored beside its status, not in it. An incident can change hands at any moment without
+affecting the units that are already on their way.
+\end{designnote}
 
 \subsection{Mission and hospital transfer}
 A mission is \emph{offered} to a unit and then accepted, en route and arrived, ending as completed, rejected or
@@ -198,7 +222,7 @@ signed URLs (\cref{fig:sq-evidence}), and a report taken offline is delivered la
 \diagram{sq_outbox.png}{The offline outbox and idempotent delivery.}{fig:sq-outbox}
 
 \subsection{Dispatch and field response}
-Assigning a unit locks the unit, checks it, creates the mission and alerts the crew; the lead then works the mission step
+Assigning a unit checks that the dispatcher owns the incident, locks the unit, checks it, creates the mission and alerts the crew; the lead then works the mission step
 by step (\cref{fig:sq-assign}). For an ambulance, the handoff to a hospital includes selecting the hospital, streaming
 vitals and arriving, which closes the mission (\cref{fig:sq-hospital}).
 \diagram{sq_assign.png}{Assigning a unit and working the mission.}{fig:sq-assign}
@@ -217,7 +241,7 @@ approval that changes the role and creates the personal unit (\cref{fig:sq-appli
 
 Every request passes through the same chain: token verification, user loading, URL rules, method rules, an optional
 consent check and finally ownership or scope checks inside the service (\cref{fig:sq-authz}). \Cref{tab:public-endpoints}
-lists the few endpoints that do not need a token, and \cref{tab:authz-layers} summarises the authorisation layers.
+lists the few endpoints that do not need a user token, and \cref{tab:authz-layers} summarises the authorisation layers.
 
 \diagram{sq_authz.png}{How a request is authenticated and authorised.}{fig:sq-authz}
 \input{generated/public_endpoints}
@@ -226,9 +250,12 @@ lists the few endpoints that do not need a token, and \cref{tab:authz-layers} su
 \section{Real-Time Channels and Notifications}
 
 The API exposes one STOMP endpoint with a simple in-memory broker and 10-second heartbeats in both directions, so an idle
-connection dropped by a proxy is noticed. Most channels carry a small refresh signal and the client re-queries; a few
-carry the changed object itself (\cref{tab:realtime}). Notifications (\cref{tab:notifications}) are created for each
-concerned user in English and Arabic; four types are urgent and use high-priority, short-lived push on a dedicated channel.
+connection dropped by a proxy is noticed. The client signs in with its ID token in the first message, each subscription is
+checked against a list of allowed topics, and clients cannot publish. Every channel carries only a small signal that
+something changed (\cref{tab:realtime}); the client then reads the data over REST, where permissions are checked. If no
+connection is possible within six seconds, the clients refresh the open screen over HTTPS every few seconds, say so,
+and keep trying to reconnect. Notifications (\cref{tab:notifications}) are created for each
+concerned user in English and Arabic; six types are urgent and use high-priority, short-lived push on a dedicated channel.
 
 \input{generated/realtime}
 \input{generated/notifications}
@@ -248,7 +275,7 @@ incidents.
 \subsection{Protecting secrets and data at rest}
 Verification codes are stored only as HMAC-SHA-256 hashes and registration tokens as hashes of 256-bit random values;
 comparisons are constant-time. Chat messages, text evidence, free-text medical fields, emergency-contact names and
-phones, and vital-sign notes are encrypted at rest by the application, and evidence and documents live in a private
+phones, vital-sign notes and the name and number of phone callers are encrypted at rest by the application, and evidence and documents live in a private
 bucket reachable only by short-lived signed URLs.
 
 \input{generated/security_design}
@@ -264,9 +291,9 @@ or the object store is unavailable.
 \section{Deployment}
 
 \Cref{fig:deployment} shows the deployment view. The backend runs as a container, the web console as a Next.js
-application, and the AI service as an internal-only container; PostgreSQL holds the data, and the mobile app is
+application, and the AI service as a container that only the backend calls; PostgreSQL holds the data, and the mobile app is
 distributed as a signed APK. A Docker Compose file runs the whole stack locally with one command
-(\cref{tab:deploy-units}); GitHub Actions builds, tests and releases (\cref{tab:pipelines}).
+(\cref{tab:deploy-units}); GitHub Actions tests every part and builds the releases (\cref{tab:pipelines}).
 
 \diagram{deploy.png}{Deployment view.}{fig:deployment}
 \input{generated/deploy_units}
@@ -274,7 +301,7 @@ distributed as a signed APK. A Docker Compose file runs the whole stack locally 
 
 \section{Key Design Decisions}
 
-The most consequential decisions are collected, with their rationale, in Appendix~\ref{app:decisions}. Four are worth stating here.
+The most consequential decisions are collected, with their rationale, in Appendix~\ref{app:decisions}. Five are worth stating here.
 
 \begin{designnote}[Modular monolith, one separate AI service]
 A single backend with strong internal module boundaries gives simple transactions and a simple deployment for a small
@@ -287,6 +314,10 @@ is checked first and backed by a unique index.
 \begin{designnote}[Pessimistic locking for unit assignment]
 Double-booking a unit is the costliest race in dispatch. A row lock serialises assignment; contention elsewhere is rare,
 so optimistic version checks suffice.
+\end{designnote}
+\begin{designnote}[One owner per incident]
+When several dispatchers share a queue, shared responsibility means that nobody is responsible. One visible owner,
+an explicit take-over and automatic release keep an incident from being handled twice or forgotten.
 \end{designnote}
 \begin{designnote}[Caller trust slows but never blocks]
 An emergency line that can refuse a caller can cost a life. Abuse is handled by delay, human verdicts and manual

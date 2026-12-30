@@ -47,8 +47,8 @@ leaves the report untouched (\cref{sec:ai-components}).
 
 For structured, tabular signals such as vital signs, conventional supervised learning is more appropriate.
 Gradient-boosted trees \cite{chen2016xgboost} and the scikit-learn ecosystem \cite{pedregosa2011sklearn} are
-well-established tools for such data, and they are the formats the platform's AI model service is built to host
-and serve with a strict input contract.
+well-established tools for such data, and they are the natural choice for the vital-signs model planned as future
+work (\cref{sec:future-work}).
 
 \Needspace{16\baselineskip}
 \section{Software Architecture for Emergency Platforms}
@@ -72,8 +72,8 @@ need arises. Newman himself discusses the merits of starting a new system as a m
 
 \ProjectName{} follows this reasoning. For a team of this size, a modular Spring Boot backend, organised by feature
 module with consistent controller--service--repository layering, gives strong boundaries, simple transactions and a
-simple deployment. The one component that genuinely differs in nature --- the AI model service, written in Python and
-evolving with machine-learning tooling --- is deployed separately and reached over an authenticated interface
+simple deployment. The one component that genuinely differs in nature --- the AI service, written in Python and
+evolving with language-model tooling --- is deployed separately and reached over an authenticated interface
 (\cref{chap:design}).
 
 \subsection{Architecture of the clients}

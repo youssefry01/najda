@@ -11,5 +11,9 @@
 \textbf{KYC webhook purge} & Daily 03:30 & Deletes old webhook-event ids used for de-duplication.\\
 \textbf{Facility registration reconciler} & Daily 03:45 & Recomputes the registered flag of every facility from its active staff and units.\\
 \textbf{Presence pruning} & Every 15 seconds & Drops dispatcher presence entries that stopped heart-beating.\\
+\textbf{Abandoned-incident watch} & Every 15 seconds & Returns incidents to the queue when their owner’s console has gone silent, and alerts the other dispatchers.\\
+\textbf{AI triage and media retries} & Every minute & Repeats analyses that failed or were lost in a restart.\\
+\textbf{Device monitor} & Every minute & Flags devices that stopped reporting and notifies the people responsible.\\
+\textbf{Device request cleanup} & Every 5 minutes & Deletes expired one-time values of device requests.\\
 \textbf{Rate-limiter cleanup} & Every 5 minutes & Evicts expired in-memory rate-limit counters.\\
 \end{longtable}}

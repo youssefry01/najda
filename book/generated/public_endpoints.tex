@@ -12,5 +12,6 @@
 \textbf{POST /\allowbreak{}api/\allowbreak{}kyc/\allowbreak{}webhook} & Didit webhook; authenticated by signature, not by token.\\
 \textbf{GET /\allowbreak{}api/\allowbreak{}legal/\allowbreak{}documents/\allowbreak{}\{type\}} & Current Terms and Privacy Policy.\\
 \textbf{GET /\allowbreak{}api/\allowbreak{}app/\allowbreak{}version, /\allowbreak{}api/\allowbreak{}health, /\allowbreak{}api/\allowbreak{}status, /\allowbreak{}actuator/\allowbreak{}health} & Release lookup and health.\\
-\textbf{/\allowbreak{}ws/\allowbreak{}**} & WebSocket handshake (origin-restricted).\\
+\textbf{/\allowbreak{}ws/\allowbreak{}**} & WebSocket handshake (origin-restricted). Signing in happens in the first STOMP message, because a browser cannot send a header with the handshake.\\
+\textbf{/\allowbreak{}api/\allowbreak{}devices/\allowbreak{}\{deviceId\}/\allowbreak{}**} & Emergency devices; authenticated by a signature, not by a user token.\\
 \end{longtable}}

@@ -7,11 +7,13 @@
 \endhead
 \bottomrule\endlastfoot
 \textbf{Language model (OpenRouter)} & Timeout or error & No AI priority or duplicate suggestion; incident and dispatch continue; retry available.\\
+\textbf{AI service} & Timeout, busy or error & The incident keeps its first priority; the analysis is repeated later.\\
+\textbf{WebSocket} & Blocked or lost & Screens refresh over HTTPS every few seconds and say so.\\
 \textbf{Nominatim} & Timeout or error & Address stays empty; coordinates are still used.\\
 \textbf{FCM} & Send error or invalid token & Inbox and live updates still work; invalid tokens are deleted.\\
 \textbf{Brevo} & Send error & The code request fails and the visitor can try again; no account is created.\\
 \textbf{Didit} & Provider error & Verification cannot start or reconcile now; reporting is unaffected unless the deployment requires verification.\\
 \textbf{Supabase Storage} & Upload or signing error & Evidence cannot be attached; the report itself is unaffected.\\
-\textbf{Overpass, OSRM} & Unavailable & Importing fails with a clear error (the bundled facility list is unaffected); clients fall back to straight-line distance for ETA.\\
+\textbf{Overpass, OSRM} & Unavailable & Importing fails with a clear error (the bundled facility list is unaffected); clients show a straight line and distance-based ETA, and try the route again.\\
 \textbf{Firebase Authentication} & Unavailable & Sign-in and token verification fail; the public status endpoint reports authentication DOWN.\\
 \end{longtable}}
