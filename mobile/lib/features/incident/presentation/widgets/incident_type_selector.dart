@@ -12,6 +12,7 @@ class IncidentTypeSelector extends StatelessWidget {
     super.key,
   });
 
+  /// The highlighted card, or `null` while nothing is selected.
   final IncidentCategory? value;
   final ValueChanged<IncidentCategory> onChanged;
 
@@ -73,6 +74,7 @@ class IncidentTypeSelector extends StatelessWidget {
   }
 }
 
+/// One category. Announced to screen readers as a button with its selected state.
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.icon,

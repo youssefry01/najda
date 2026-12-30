@@ -1,5 +1,6 @@
 import '../../../core/utils/wire_enum.dart';
 
+/// The kinds of unit that can be sent to an incident.
 enum UnitType implements WireEnum {
   ambulance('AMBULANCE'),
   fireTruck('FIRE_TRUCK'),
@@ -11,6 +12,7 @@ enum UnitType implements WireEnum {
   final String wire;
 }
 
+/// Whether a unit can take a mission right now.
 enum UnitStatus implements WireEnum {
   available('AVAILABLE'),
   busy('BUSY'),
@@ -22,6 +24,8 @@ enum UnitStatus implements WireEnum {
   final String wire;
 }
 
+/// A vehicle or first responder as the backend describes it, with its base (the facility) and its last
+/// known position.
 class ResponseUnit {
   const ResponseUnit({
     required this.id,
@@ -54,11 +58,14 @@ class ResponseUnit {
   final UnitType unitType;
   final UnitStatus status;
   final int? facilityId;
+  /// The unit's base, drawn on the map when the crew chooses a hospital.
   final double? facilityLatitude;
   final double? facilityLongitude;
+  /// Where the unit was last seen. `null` when no position is known.
   final double? latitude;
   final double? longitude;
   final String? currentLeadName;
 
+  /// The plate number, or the id for a unit without one.
   String get displayName => plateNumber ?? '#$id';
 }

@@ -30,6 +30,7 @@ class LoadingView extends StatelessWidget {
   }
 }
 
+/// What a list shows when it loaded fine but has nothing in it. For a failed load, use [ErrorView].
 class EmptyState extends StatelessWidget {
   const EmptyState({required this.title, super.key, this.body});
 

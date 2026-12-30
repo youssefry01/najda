@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_palette.dart';
 
-/// Equal-width single-choice pills (gender, injured count, ...).
+/// Equal-width single-choice pills (gender, who the report is for, ...).
 class SegmentedChoice<T> extends StatelessWidget {
   const SegmentedChoice({
     required this.options,
