@@ -5,6 +5,7 @@ import '../l10n/l10n_x.dart';
 import '../l10n/theme_mode_controller.dart';
 import '../theme/app_palette.dart';
 
+/// Light / dark / system menu for the sign-in screens. The choice is saved by [ThemeModeController].
 class ThemeSwitcher extends ConsumerWidget {
   const ThemeSwitcher({super.key});
 
@@ -27,7 +28,7 @@ class ThemeSwitcher extends ConsumerWidget {
     };
 
     return Material(
-      // <-- Added Material wrapper to satisfy InkWell
+      // The menu draws its ink on a Material, which not every parent provides.
       color: Colors.transparent,
       child: PopupMenuButton<ThemeMode>(
         tooltip: '',

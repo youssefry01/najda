@@ -35,9 +35,11 @@ class AppTextField extends StatefulWidget {
   final String? initialValue;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  /// Shown under the field. Any non-null value also turns the border red.
   final String? errorText;
   final String? hintText;
   final IconData? prefixIcon;
+  /// Hides the text and adds the show/hide eye button. Always a single line.
   final bool obscureText;
   final bool enabled;
   final bool autofocus;
@@ -48,6 +50,7 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLines;
   final int? minLines;
+  /// Caps the input without showing the "12/100" counter under the field.
   final int? maxLength;
 
   @override
@@ -61,6 +64,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   void dispose() {
+    // A controller passed in belongs to the caller, who disposes it.
     if (widget.controller == null) _controller.dispose();
     super.dispose();
   }

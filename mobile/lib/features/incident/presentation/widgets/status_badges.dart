@@ -6,6 +6,8 @@ import '../../../../core/widgets/app_badge.dart';
 import '../../../responder/domain/mission.dart';
 import '../../domain/incident.dart';
 
+/// An incident's status as a coloured pill: blue while it waits for dispatch, amber while units work on it,
+/// green once resolved.
 class IncidentStatusBadge extends StatelessWidget {
   const IncidentStatusBadge({required this.status, super.key});
 
@@ -28,6 +30,7 @@ class IncidentStatusBadge extends StatelessWidget {
   }
 }
 
+/// The same colours for one unit's mission, from the offer to its completion.
 class MissionStatusBadge extends StatelessWidget {
   const MissionStatusBadge({required this.status, super.key});
 
@@ -50,6 +53,7 @@ class MissionStatusBadge extends StatelessWidget {
   }
 }
 
+/// The priority the AI triage gave the incident, red for critical down to grey for low.
 class PriorityBadge extends StatelessWidget {
   const PriorityBadge({required this.priority, super.key});
 

@@ -1,6 +1,7 @@
 import '../../../core/network/json.dart';
 import '../../../core/utils/wire_enum.dart';
 
+/// Where a volunteer's application stands. The decision is made by an admin, never by the app.
 enum ApplicationStatus implements WireEnum {
   pending('PENDING'),
   approved('APPROVED'),
@@ -11,6 +12,7 @@ enum ApplicationStatus implements WireEnum {
   final String wire;
 }
 
+/// A document already uploaded with an application. For one still on the phone, see [PickedDocument].
 class ApplicationDocument {
   const ApplicationDocument({required this.id, required this.fileName});
 
@@ -24,6 +26,7 @@ class ApplicationDocument {
   final String fileName;
 }
 
+/// A citizen's request to become a first responder, with the documents that support it.
 class ResponderApplication {
   const ResponderApplication({
     required this.id,
@@ -51,6 +54,7 @@ class ResponderApplication {
   final ApplicationStatus status;
   final String motivation;
   final DateTime submittedAt;
+  /// The reviewer's reason, shown to the applicant when the application is rejected.
   final String? reviewNotes;
   final List<ApplicationDocument> documents;
 }
@@ -65,5 +69,6 @@ class PickedDocument {
 
   final String path;
   final String name;
+  /// Checked against the per-file and total upload limits before anything is sent.
   final int sizeBytes;
 }
