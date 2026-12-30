@@ -17,6 +17,10 @@ import 'responder_tracking_map.dart';
 /// the units working it.
 enum ProgressStep { received, assigned, onTheWay, arrived, completed }
 
+/// The furthest stage any unit has reached: one unit on scene means "arrived", even while others are still
+/// driving. The checks run from the last step back to the first, so their order matters.
+///
+/// A cancelled incident has no step here; its screen shows a cancellation notice instead of this card.
 ProgressStep progressOf(Incident incident, List<IncidentResponder> responders) {
   if (incident.status == IncidentStatus.resolved) return ProgressStep.completed;
   if (responders.any(
@@ -129,6 +133,7 @@ class IncidentProgressCard extends StatelessWidget {
   }
 }
 
+/// How a step is drawn: ticked, ringed as the current one, or greyed out.
 enum _RowState { done, current, pending }
 
 class _TimelineRow extends StatelessWidget {
@@ -258,6 +263,7 @@ class ResponderUnitsSection extends StatelessWidget {
   }
 }
 
+/// One unit: its type and stage, plus the distance and arrival time when its position is known.
 class _UnitTile extends StatelessWidget {
   const _UnitTile({required this.incident, required this.responder});
 
@@ -275,6 +281,7 @@ class _UnitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final p = context.palette;
+    // The map uses "#RRGGBB" strings. Reuse its colour so the tile and the marker match.
     final color = Color(
       int.parse(
         'FF${ResponderTrackingMapColors.of(responder.unitType).substring(1)}',
@@ -294,6 +301,7 @@ class _UnitTile extends StatelessWidget {
       distanceText = meters < 1000
           ? '${meters.round()} ${l10n.metersShort}'
           : '${(meters / 1000).toStringAsFixed(1)} ${l10n.kmShort}';
+      // A unit that has already arrived has a distance but no arrival time.
       final travelling =
           responder.status == MissionStatus.enRoute ||
           responder.status == MissionStatus.accepted;

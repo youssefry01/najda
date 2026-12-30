@@ -69,6 +69,7 @@ class InjuredCounter extends StatelessWidget {
   }
 }
 
+/// One end of the stepper. Faded and inert when [onPressed] is `null`, i.e. at 0 or at the maximum.
 class _RoundButton extends StatelessWidget {
   const _RoundButton({
     required this.icon,

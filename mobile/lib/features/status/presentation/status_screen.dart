@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/back_header.dart';
 import '../../../core/widgets/screen_scaffold.dart';
 
+/// Public "is NAJDA up?" page: the overall state, each backend component, and when it was last checked.
 class StatusScreen extends ConsumerWidget {
   const StatusScreen({super.key});
 
@@ -50,6 +51,7 @@ class StatusScreen extends ConsumerWidget {
       ),
     };
 
+    // A component added to the backend later still shows up here, under its raw key.
     String componentName(String key) => switch (key) {
       'api' => l10n.statusComponentApi,
       'database' => l10n.statusComponentDatabase,
@@ -100,6 +102,7 @@ class StatusScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Empty when the server could not be reached, so there is nothing to list.
           if (health.components.isNotEmpty) ...[
             const SizedBox(height: 12),
             AppCard(

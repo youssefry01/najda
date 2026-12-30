@@ -54,6 +54,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
     super.dispose();
   }
 
+  /// The number in [c], or `null` for a blank field.
   int? _int(TextEditingController c) => int.tryParse(c.text.trim());
 
   Future<void> _submit() async {
@@ -74,12 +75,14 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
               bloodPressureDiastolic: _int(_diastolic),
               spo2: _int(_spo2),
               respiratoryRate: _int(_respiratoryRate),
+              // Some keyboards type a comma for the decimal point.
               temperatureCelsius: double.tryParse(
                 _temperature.text.trim().replaceAll(',', '.'),
               ),
               notes: notes.isEmpty ? null : notes,
             ),
           );
+      // Reload the readings so the new one appears in the list.
       ref.invalidate(incidentVitalsProvider);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

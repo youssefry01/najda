@@ -11,6 +11,7 @@ import 'pill_select.dart';
 class AddressFields extends StatefulWidget {
   const AddressFields({required this.value, required this.onChanged, super.key, this.showErrors = false});
 
+  /// Only the starting value: the fields keep their own copy after the first build.
   final AddressValue value;
   final ValueChanged<AddressValue> onChanged;
   final bool showErrors;
@@ -33,11 +34,13 @@ class _AddressFieldsState extends State<AddressFields> {
     super.dispose();
   }
 
+  /// Keeps the local copy and the parent form in step on every change.
   void _emit(AddressValue next) {
     setState(() => _value = next);
     widget.onChanged(next);
   }
 
+  /// The translated error for [field], or `null` while it is valid or errors are still hidden.
   String? _errorText(AddressField field) {
     if (!widget.showErrors) return null;
     final error = _value.validate()[field];

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_palette.dart';
 
+/// `primary` is the main action of a screen, `secondary` an outlined alternative, `danger` a destructive
+/// action, and `ghost` a text-only button for the least important one.
 enum AppButtonVariant { primary, secondary, danger, ghost }
 
 /// The app's one button: pill-shaped, 52dp tall, brand-red when primary.
@@ -17,9 +19,12 @@ class AppButton extends StatelessWidget {
   });
 
   final String label;
+  /// `null` disables the button.
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
+  /// Shows a spinner instead of the label and ignores taps, so a request is not sent twice.
   final bool loading;
+  /// Fills the available width. Turn it off when the button sits inside a row or a centred block.
   final bool expand;
   final IconData? icon;
 
