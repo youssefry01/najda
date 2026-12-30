@@ -10,6 +10,7 @@ import DisabledGate from "@/components/Auth/DisabledGate";
 import MedicalOnboardingGate from "@/components/Auth/MedicalOnboardingGate";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { LANGUAGES } from "@/lib/locale/languages";
 
 export const metadata: Metadata = siteMetadata;
 
@@ -25,6 +26,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      dir={LANGUAGES.find((language) => language.id === locale)?.dir ?? "ltr"}
       className="antialiased scroll-smooth"
       suppressHydrationWarning
     >
@@ -41,7 +43,8 @@ export default async function RootLayout({
       <Providers>
           <div className="flex flex-col min-h-screen">
             <Header />
-              <main className="flex-1">
+              {/* Not a <main>: every page brings its own, and there may only be one. */}
+              <div className="flex-1">
                 <DisabledGate>
                 <ProfileGate>
                   <MedicalOnboardingGate>
@@ -49,7 +52,7 @@ export default async function RootLayout({
                   </MedicalOnboardingGate>
                 </ProfileGate>
                 </DisabledGate>
-              </main>
+              </div>
             <Footer />
           </div>
       </Providers>

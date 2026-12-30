@@ -1,7 +1,6 @@
+import { API_BASE_URL } from "@/lib/config/backend";
 import { legalSlug } from "./slug";
 import type { LegalDocument, LegalDocumentType } from "@/types/legal";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 /**
  * Reads the current legal document on the server, so the public page is real HTML that crawlers

@@ -1,112 +1,162 @@
 "use client";
 
 import { useMemo } from "react";
-import { Search } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useIncidentQueue } from "@/hooks/incidents/useIncidentQueue";
+import { MapPin, PhoneIncoming, Search, UserCheck, UserRound } from "lucide-react";
+import { useNow, useTranslations } from "next-intl";
+import useAuth from "@/hooks/auth/useAuth";
 import { useActiveIncidents } from "@/hooks/incidents/useActiveIncidents";
-import { useDispatchStore } from "@/store/dispatch-store";
-import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel, PRIORITY_BADGE, relativeTime } from "@/lib/dispatch/format";
-import { reporterName } from "@/lib/incidents/reporter";
 import { DeviceChip } from "@/components/Shared/DeviceIncidentBadge";
+import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel, PRIORITY_BADGE, PRIORITY_EDGE } from "@/lib/dispatch/format";
+import { byUrgency, formatWait, isOverdue, isWaiting, waitedSeconds } from "@/lib/dispatch/urgency";
+import { useReporterName } from "@/hooks/incidents/useReporterName";
+import { useDispatchStore, type DispatchTab } from "@/store/dispatch-store";
 import type { Incident } from "@/types/incident";
 
+const TABS: DispatchTab[] = ["waiting", "mine", "all"];
+
+/** Every open incident, most urgent first. The same list for every dispatcher, whoever handles what. */
 export default function IncidentQueueList() {
   const t = useTranslations("incidentQueue");
   const tCommon = useTranslations("common");
+  const { user } = useAuth();
+  const { data: incidents, isLoading, isError } = useActiveIncidents();
+  const reporterName = useReporterName();
   const { tab, setTab, searchQuery, setSearchQuery, selectedIncidentId, setSelectedIncidentId } = useDispatchStore();
+  const now = useNow({ updateInterval: 1000 }).getTime();
 
-  const queue = useIncidentQueue();
-  const active = useActiveIncidents();
-  const source = tab === "queue" ? queue : active;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const incidents = source.data ?? [];
+  const lists = useMemo<Record<DispatchTab, Incident[]>>(() => {
+    const all = (incidents ?? []).toSorted(byUrgency);
+    return { waiting: all.filter(isWaiting), mine: all.filter((incident) => incident.owner?.id === user?.id), all };
+  }, [incidents, user?.id]);
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return incidents;
-    return incidents.filter(
-      (i) => reporterName(i).toLowerCase().includes(q) || i.category.toLowerCase().includes(q) || String(i.id).includes(q)
-    );
-  }, [incidents, searchQuery]);
+  const query = searchQuery.trim().toLowerCase();
+  const shown = lists[tab].filter(
+    (incident) =>
+      !query ||
+      [String(incident.id), reporterName(incident), incident.address ?? "", incident.category].some((text) => text.toLowerCase().includes(query)),
+  );
 
   return (
-    <div className="flex flex-col h-full border-e border-slate-200 dark:border-slate-800 w-full lg:w-96 shrink-0">
-      <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex flex-col gap-3">
-        <div className="flex gap-2">
-          <TabButton active={tab === "queue"} onClick={() => setTab("queue")} count={queue.data?.length}>{t("queue")}</TabButton>
-          <TabButton active={tab === "active"} onClick={() => setTab("active")} count={active.data?.length}>{t("active")}</TabButton>
+    <div className="flex h-full flex-col border-e border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col gap-3 border-b border-slate-200 dark:border-slate-800 p-3">
+        <div role="tablist" aria-label={t("label")} className="flex gap-1.5">
+          {TABS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="tab"
+              aria-selected={tab === option}
+              onClick={() => setTab(option)}
+              className={`flex-1 rounded-md px-2 py-1.5 text-sm font-medium cursor-pointer transition-colors ${
+                tab === option
+                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              }`}
+            >
+              {t(option)} <span className="text-xs opacity-70">({lists[option].length})</span>
+            </button>
+          ))}
         </div>
         <div className="relative">
-          <Search className="absolute inset-s-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+          <Search aria-hidden className="absolute inset-s-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
+            type="search"
+            aria-label={t("searchPlaceholder")}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="w-full ps-8 pe-2 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-1.5 ps-8 pe-2 text-sm text-slate-900 dark:text-slate-100"
           />
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {source.isLoading ? (
+        {isLoading ? (
           <p className="p-4 text-sm text-slate-500 dark:text-slate-400">{tCommon("loading")}</p>
-        ) : filtered.length === 0 ? (
-          <p className="p-4 text-sm text-slate-500 dark:text-slate-400">{tab === "queue" ? t("noQueue") : t("noActive")}</p>
+        ) : isError && !incidents ? (
+          <p role="alert" className="p-4 text-sm font-medium text-red-600 dark:text-red-400">{t("loadError")}</p>
+        ) : shown.length === 0 ? (
+          <p className="p-4 text-sm text-slate-500 dark:text-slate-400">{t(query ? "noMatch" : `empty.${tab}`)}</p>
         ) : (
-          filtered.map((incident) => (
-            <IncidentRow key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} onClick={() => setSelectedIncidentId(incident.id)} />
-          ))
+          <ul>
+            {shown.map((incident) => (
+              <li key={incident.id}>
+                <IncidentRow
+                  incident={incident}
+                  reporter={reporterName(incident)}
+                  isMine={incident.owner?.id === user?.id}
+                  now={now}
+                  selected={incident.id === selectedIncidentId}
+                  onSelect={() => setSelectedIncidentId(incident.id)}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
   );
 }
 
-function TabButton({ active, onClick, count, children }: { active: boolean; onClick: () => void; count?: number; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-sm cursor-pointer font-medium transition-colors ${
-        active ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-      }`}
-    >
-      {children}
-      {typeof count === "number" && <span className="text-xs opacity-70">({count})</span>}
-    </button>
-  );
+interface IncidentRowProps {
+  incident: Incident;
+  reporter: string;
+  isMine: boolean;
+  now: number;
+  selected: boolean;
+  onSelect: () => void;
 }
 
-function IncidentRow({ incident, selected, onClick }: { incident: Incident; selected: boolean; onClick: () => void }) {
-  const t = useTranslations("enums");
+function IncidentRow({ incident, reporter, isMine, now, selected, onSelect }: IncidentRowProps) {
+  const t = useTranslations("incidentQueue");
+  const tEnums = useTranslations("enums");
+  const overdue = isOverdue(incident, now);
+  const wait = formatWait(waitedSeconds(incident, now));
+  const OwnerIcon = isMine ? UserCheck : UserRound;
 
   return (
     <button
       type="button"
-      onClick={onClick}
-      className={`w-full text-start p-3 cursor-pointer border-b border-slate-100 dark:border-slate-800/60 transition-colors ${
-        selected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
-      }`}
+      onClick={onSelect}
+      aria-current={selected}
+      className={`w-full border-b border-s-4 border-b-slate-100 dark:border-b-slate-800/60 p-3 text-start cursor-pointer transition-colors ${
+        incident.aiPriority ? PRIORITY_EDGE[incident.aiPriority] : "border-s-slate-300 dark:border-s-slate-700"
+      } ${selected ? "bg-blue-50 dark:bg-blue-950/30" : overdue ? "bg-red-50 dark:bg-red-950/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_BADGE[incident.category]}`}>
-            {categoryLabel(t, incident.category)}
-          </span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_BADGE[incident.category]}`}>{categoryLabel(tEnums, incident.category)}</span>
+          {incident.aiPriority && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_BADGE[incident.aiPriority]}`}>{tEnums(`aiPriority.${incident.aiPriority}`)}</span>
+          )}
           <DeviceChip device={incident.device} />
-        </div>
-        {incident.aiPriority && (
-          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${PRIORITY_BADGE[incident.aiPriority]}`}>
-            {incident.aiPriority}
+          {incident.phoneReport && <PhoneIncoming aria-label={t("phoneCall")} className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />}
+        </span>
+        <span
+          title={t("reportedAgo")}
+          className={`font-mono text-xs tabular-nums ${overdue ? "font-bold text-red-700 dark:text-red-400 motion-safe:animate-pulse" : "text-slate-500 dark:text-slate-400"}`}
+        >
+          {wait}
+        </span>
+      </span>
+      <span className="mt-1.5 block truncate text-sm font-medium text-slate-900 dark:text-slate-100">#{incident.id} · {reporter}</span>
+      {incident.address && (
+        <span className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+          <MapPin aria-hidden className="h-3 w-3 shrink-0" />
+          <span className="truncate">{incident.address}</span>
+        </span>
+      )}
+      <span className="mt-1 flex items-center justify-between gap-2 text-xs">
+        <span className="text-slate-500 dark:text-slate-400">{incidentStatusLabel(tEnums, incident.status)}</span>
+        {incident.owner ? (
+          <span className="inline-flex min-w-0 items-center gap-1 text-slate-600 dark:text-slate-300">
+            <OwnerIcon aria-hidden className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{isMine ? t("you") : incident.owner.name}</span>
           </span>
+        ) : (
+          <span className="font-semibold text-red-700 dark:text-red-400">{t("unhandled")}</span>
         )}
-      </div>
-      <p className="mt-1.5 text-sm font-medium text-slate-900 dark:text-slate-100">#{incident.id} — {reporterName(incident)}</p>
-      <div className="flex items-center justify-between mt-1">
-        <span className="text-xs text-slate-500 dark:text-slate-400">{incidentStatusLabel(t, incident.status)}</span>
-        <span className="text-xs text-slate-400 dark:text-slate-500">{relativeTime(incident.createdAt)}</span>
-      </div>
+      </span>
     </button>
   );
 }

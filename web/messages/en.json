@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "Close",
     "loading": "Loading…",
     "save": "Save",
     "cancel": "Cancel",
@@ -39,6 +40,12 @@
     "arabic": "العربية"
   },
   "enums": {
+    "aiPriority": {
+      "CRITICAL": "Critical",
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low"
+    },
     "gender": { "label": "Gender", "MALE": "Male", "FEMALE": "Female" },
     "allergy": { "PENICILLIN": "Penicillin", "SULFA": "Sulfa drugs", "ASPIRIN": "Aspirin", "NSAIDS": "Ibuprofen / NSAIDs", "CODEINE": "Codeine", "CONTRAST_DYE": "Contrast dye", "PEANUTS": "Peanuts", "TREE_NUTS": "Tree nuts", "EGGS": "Eggs", "MILK": "Milk", "SHELLFISH": "Shellfish", "LATEX": "Latex", "INSECT_STINGS": "Insect stings" },
     "medicalCondition": { "ASTHMA": "Asthma", "DIABETES_TYPE_1": "Diabetes (type 1)", "DIABETES_TYPE_2": "Diabetes (type 2)", "EPILEPSY": "Epilepsy", "HEART_DISEASE": "Heart disease", "HYPERTENSION": "Hypertension", "STROKE_HISTORY": "Previous stroke", "KIDNEY_DISEASE": "Kidney disease", "PACEMAKER_OR_IMPLANT": "Pacemaker / implanted device", "ON_BLOOD_THINNERS": "Takes blood thinners", "PREGNANCY": "Pregnancy", "G6PD_DEFICIENCY": "G6PD deficiency" },
@@ -347,15 +354,21 @@
     "optional": " — optional",
     "selectFacility": "Select a facility…",
     "unassigned": "Unassigned",
-    "unregistered": " -- unregistered",
+    "unregistered": " – unregistered",
     "createError": "Couldn't create account.",
     "creating": "Creating…",
     "createAccount": "Create account"
   },
   "incidentDetail": {
+    "backToList": "All incidents",
+    "phoneReport": "Phone call, taken by {name}",
+    "injured": "{count} reported injured",
+    "timelineLabel": "Timeline",
+    "duplicateTitle": "Close as a duplicate of #{id}?",
+    "duplicateText": "Units already sent to this incident are stood down.",
     "incidentLabel": "Incident #{id}",
     "addressLabel": "Address",
-    "messageLabel": "Citizen's message",
+    "messageLabel": "What was reported",
     "noMessage": "No message.",
     "evidenceLabel": "Evidence ({count})",
     "assignUnitLabel": "Assign unit",
@@ -544,8 +557,8 @@
     "send": "Send message",
     "sending": "Sending…",
     "sent": "Sent",
-    "success": "Thanks -- your message has been sent.",
-    "error": "Couldn't send your message -- please try again."
+    "success": "Thanks – your message has been sent.",
+    "error": "Couldn't send your message – please try again."
   },
   "roleDashboard": {
     "SUPER_ADMIN": "Admin Dashboard", "ADMIN": "Admin Dashboard",
@@ -904,7 +917,7 @@
   "chat": {
     "loading": "Loading chat…",
     "noMessages": "No messages yet.",
-    "readOnly": "This incident is closed -- chat is read-only.",
+    "readOnly": "This incident is closed – chat is read-only.",
     "placeholder": "Type a message…",
     "caller": "Caller"
   },
@@ -930,22 +943,33 @@
     "fromStation": ", from station",
     "assigning": "Assigning…",
     "assign": "Assign",
-    "selectedNote": "Selected: {plate} -- click Assign to confirm, or select a different unit.",
+    "selectedNote": "Selected: {plate} – click Assign to confirm, or select a different unit.",
     "assignError": "Couldn't assign unit.",
     "locationUnavailable": "Location unavailable"
   },
   "incidentQueue": {
-    "queue": "Queue",
-    "active": "Active",
-    "searchPlaceholder": "Search incidents...",
-    "noQueue": "No incidents waiting.",
-    "noActive": "Nothing active right now."
+    "label": "Incident lists",
+    "waiting": "Waiting",
+    "mine": "Mine",
+    "all": "All open",
+    "noMatch": "No incident matches your search.",
+    "loadError": "The incidents could not be loaded. Retrying…",
+    "empty": {
+      "waiting": "No incident is waiting for a dispatcher.",
+      "mine": "You are not handling any incident.",
+      "all": "No open incidents."
+    },
+    "unhandled": "Unhandled",
+    "you": "You",
+    "phoneCall": "Phone call",
+    "reportedAgo": "Time since it was reported",
+    "searchPlaceholder": "Search incidents..."
   },
   "sosPanel": {
     "title": "Emergency Hub",
     "description": "Immediate assistance is available. Select a category or trigger the SOS below.",
     "sosButton": "SOS",
-    "pressToCall": "Press to call emergency"
+    "pressToReport": "Press to report an emergency"
   },
   "myActiveIncidentPanel": {
     "yourMessage": "Your message",
@@ -953,7 +977,7 @@
     "updateError": "Couldn't update.",
     "mediaError": "Couldn't add that file.",
     "addMedia": "Add photo, video or audio",
-    "lockedHint": "Help has been assigned -- you can still add evidence and update the injured count, but the original message is locked.",
+    "lockedHint": "Help has been assigned – you can still add evidence and update the injured count, but the original message is locked.",
     "uploading": "Uploading…"
   },
   "cancelIncident": {
@@ -980,7 +1004,7 @@
     "afterDispatch": "{count} of those were cancelled after units were dispatched.",
     "falseReports": "Earlier reports marked false by dispatch (last {days} days): {count}",
     "flaggedTitle": "Callers to review ({count})",
-    "flaggedHint": "For human review only -- nothing here is applied automatically, and it never changes how a caller's reports are handled. Suspending is a deliberate admin decision.",
+    "flaggedHint": "For human review only – nothing here is applied automatically, and it never changes how a caller's reports are handled. Suspending is a deliberate admin decision.",
     "flaggedFalseReports": "{count} reports marked false in {days} days",
     "flaggedCancellations": "Cancelled {cancelled} of {total} reports in {days} days ({afterDispatch} after dispatch)",
     "lastCancelled": "last {when}",
@@ -1081,7 +1105,7 @@
   },
   "emergencyConfirmation": {
     "medicalSharing": { "label": "Share my medical profile with responders", "hint": "Turn this off if you're reporting an emergency for someone else." },
-    "otherNotSupported": "\"Other\" isn't supported by the backend yet -- please choose Medical, Fire, or Police.",
+    "otherNotSupported": "\"Other\" isn't supported by the backend yet – please choose Medical, Fire, or Police.",
     "locationRequired": "Please share your live location before submitting.",
     "locationOutsideEgypt": "The selected location appears to be outside Egypt. Please adjust the pin.",
     "submitError": "Couldn't send the alert. Please try again.",
@@ -1140,9 +1164,9 @@
   },
   "shiftStatusCard": {
     "loading": "Loading shift status…",
-    "onDuty": "On duty -- {plate}",
+    "onDuty": "On duty – {plate}",
     "since": "Since {time}",
-    "live": "Live -- updated {time}",
+    "live": "Live – updated {time}",
     "waitingGps": "Waiting for GPS…",
     "locationDenied": "Location permission denied",
     "locationUnsupported": "Location not supported on this device",
@@ -1157,7 +1181,7 @@
     "endShift": "End Shift",
     "leaveShift": "Leave Shift",
     "offDuty": "Off duty",
-    "noUnitAssigned": "No unit assigned to your account yet -- contact an admin.",
+    "noUnitAssigned": "No unit assigned to your account yet – contact an admin.",
     "starting": "Starting…",
     "startShift": "Start Shift",
     "startShiftAs": "Start a shift as {role}",
@@ -1165,12 +1189,12 @@
     "joinACrew": "Join a crew",
     "ledBy": "led by {name}",
     "joinAs": "Join as {role}",
-    "noUnitsAtFacility": "No units at your facility yet -- ask an admin.",
+    "noUnitsAtFacility": "No units at your facility yet – ask an admin.",
     "startShiftError": "Couldn't start shift."
   },
   "myMissionsPanel": {
     "loading": "Loading missions…",
-    "pendingRespond": "Pending -- respond now",
+    "pendingRespond": "Pending – respond now",
     "reasonPlaceholder": "Reason",
     "accept": "Accept",
     "reject": "Reject",
@@ -1210,16 +1234,17 @@
     "notesPlaceholder": "Notes (optional)",
     "sendVitals": "Send vitals",
     "sendingVitals": "Sending…",
-    "vitalsError": "Couldn't send vitals -- this hospital may not be registered for live vitals.",
-    "transferComplete": "Transfer complete -- mission resolved."
+    "vitalsError": "Couldn't send vitals – this hospital may not be registered for live vitals.",
+    "transferComplete": "Transfer complete – mission resolved."
   },
   "missionRouteMap": {
+    "approximate": "Dashed line: approximate, road route not available yet",
     "driving": "Driving",
     "straight": "Straight",
     "yourStation": "Your station",
     "yourUnit": "Your unit",
-    "noUnitLocation": "Your unit's location isn't available -- showing destination only",
-    "fromStation": "From station -- no live GPS",
+    "noUnitLocation": "Your unit's location isn't available – showing destination only",
+    "fromStation": "From station – no live GPS",
     "otherUnits": "Other units ({count})",
     "recenter": "Re-center on incident"
   },
@@ -1534,5 +1559,187 @@
       "LOW": "Low",
       "NONE": "None"
     }
+  },
+  "liveStatus": {
+    "connecting": "Connecting…",
+    "connectingHint": "Opening the live connection.",
+    "live": "Live",
+    "liveHint": "Changes appear here the moment they happen.",
+    "backup": "Backup mode",
+    "backupHint": "Live updates are blocked or unavailable, so this page refreshes every 5 seconds instead."
+  },
+  "reporter": {
+    "phoneCaller": "Phone caller",
+    "unknown": "Unknown reporter"
+  },
+  "ownership": {
+    "label": "Who handles this incident",
+    "nobody": "Nobody is handling this incident",
+    "mine": "You are handling this incident",
+    "other": "{name} is handling this incident ({since})",
+    "take": "Take",
+    "release": "Give back",
+    "takeOver": "Take over",
+    "reasonLabel": "Why are you taking over? {name} will be told.",
+    "confirmTakeOver": "Take over now"
+  },
+  "dispatchToolbar": {
+    "online": "{count, plural, one {# dispatcher online} other {# dispatchers online}}",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "newPhoneReport": "New phone report"
+  },
+  "timeline": {
+    "loading": "Loading timeline…",
+    "error": "The timeline could not be loaded.",
+    "empty": "Nothing recorded yet.",
+    "system": "System",
+    "reported": {
+      "CITIZEN_APP": "Reported in the app",
+      "SENSOR_DEVICE": "Raised by a device",
+      "PHONE_CALL": "Reported by phone"
+    },
+    "events": {
+      "EDITED": "Report details corrected",
+      "TAKEN": "Took the incident",
+      "TAKEN_OVER": "Took over from {from}: {reason}",
+      "RELEASED": "Gave the incident back",
+      "OWNER_LOST": "{from} went offline; the incident returned to the queue",
+      "UNIT_ASSIGNED": "Assigned {unit}",
+      "UNIT_ACCEPTED": "{unit} accepted",
+      "UNIT_REJECTED": "{unit} declined",
+      "UNIT_WITHDREW": "{unit} withdrew",
+      "UNIT_EN_ROUTE": "{unit} is on the way",
+      "UNIT_ARRIVED": "{unit} arrived on scene",
+      "UNIT_FINISHED": "{unit} finished",
+      "ASSIGNMENT_CANCELLED": "Cancelled the assignment of {unit}",
+      "MARKED_DUPLICATE": "Closed as a duplicate of #{of}",
+      "MARKED_FALSE_REPORT": "Marked as a false report: {reason}",
+      "FALSE_REPORT_CLEARED": "False-report mark removed",
+      "CANCELLED": "Cancelled: {reason}",
+      "RESOLVED": "Incident resolved"
+    }
+  },
+  "phoneReport": {
+    "title": "New phone report",
+    "editTitle": "Correct phone report #{id}",
+    "phone": "Caller's number",
+    "numberHidden": "The number is hidden or unknown",
+    "phoneError": "Enter the number (3 to 15 digits), or tick “hidden”.",
+    "name": "Caller's name (optional)",
+    "category": "What is needed?",
+    "categoryError": "Choose the type of emergency.",
+    "description": "What happened?",
+    "descriptionPlaceholder": "In the caller's words: what happened, who is hurt, any danger now",
+    "descriptionError": "Write what the caller said.",
+    "injured": "People injured",
+    "location": "Where?",
+    "locationError": "Place the pin on the map.",
+    "addressPlaceholder": "Street, landmark or area, then Enter",
+    "search": "Search",
+    "searching": "Searching…",
+    "matches": "Places found",
+    "noMatches": "No place found. Click the map to place the pin.",
+    "searchFailed": "The search is unavailable. Click the map to place the pin.",
+    "pinHint": "Click the map to place or move the pin.",
+    "outsideEgypt": "That point is outside Egypt.",
+    "nearbyTitle": "{count, plural, one {An open incident is nearby. Is it the same one?} other {# open incidents are nearby. Is it one of these?}}",
+    "metersAway": "{meters} m away",
+    "openInstead": "Open this one",
+    "incomplete": "Some required details are missing.",
+    "submit": "Create incident",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "discardTitle": "Discard this report?",
+    "discardText": "What you wrote has not been saved.",
+    "discard": "Discard"
+  },
+  "errorScreen": {
+    "errorTitle": "Something went wrong",
+    "errorText": "This page could not be shown. Your data is safe; please try again.",
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This address does not exist, or the page was moved.",
+    "retry": "Try again",
+    "home": "Go to the home page",
+    "emergencyNumbers": "In an emergency call 122 (police), 123 (ambulance) or 180 (fire)."
+  },
+  "disabledAccount": {
+    "title": "Account disabled",
+    "text": "Your account has been disabled. Please contact an administrator if you believe this is a mistake."
+  },
+  "phoneReportBadge": {
+    "title": "Reported by phone, taken by {name}",
+    "note": "The caller is not in the app and cannot read the chat. Ask dispatch if you need more details."
+  },
+  "labels": {
+    "applicationsTitle": "First Responder Applications",
+    "applicationsSubtitle": "Citizens applying to become a First Responder.",
+    "all": "All",
+    "loading": "Loading…",
+    "noApplications": "No applications here.",
+    "noMotivation": "No motivation provided.",
+    "submitted": "Submitted",
+    "note": "Note:",
+    "reasonOptional": "Reason (optional)",
+    "confirmReject": "Confirm reject",
+    "cancel": "Cancel",
+    "approve": "Approve",
+    "reject": "Reject",
+    "noDocuments": "No supporting documents attached — this predates the required-document rule.",
+    "backfillError": "Couldn't start backfill.",
+    "searchFacilities": "Search facilities...",
+    "facilities": "Facilities",
+    "noFacilities": "No facilities match.",
+    "name": "Name",
+    "type": "Type",
+    "coordinates": "Coordinates",
+    "status": "Status",
+    "actions": "Actions",
+    "registered": "Registered",
+    "unregistered": "Unregistered",
+    "edit": "Edit",
+    "editUnit": "Edit Unit",
+    "addUnit": "Add Unit",
+    "ambulance": "Ambulance",
+    "fireTruck": "Fire Truck",
+    "policeCar": "Police Car",
+    "firstResponder": "First Responder",
+    "plateNumber": "Plate number",
+    "homeStation": "Home station",
+    "searchStations": "Search stations…",
+    "saveUnitError": "Couldn't save unit.",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "createUnit": "Create unit",
+    "searchUnits": "Search by plate, station, or lead...",
+    "noUnits": "No units yet.",
+    "noUnitsMatch": "No units match your search or filters.",
+    "unit": "Unit",
+    "station": "Station",
+    "lead": "Lead",
+    "forceEndShift": "Force End Shift",
+    "confirm": "Confirm",
+    "deleteUnitError": "Couldn't delete unit.",
+    "searchUsers": "Search by name, email, or phone...",
+    "users": "Users",
+    "loadUsersError": "Couldn't load users.",
+    "noUsers": "No users match your search.",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "active": "Active",
+    "disabled": "Disabled",
+    "view": "View",
+    "alreadyVerified": "— already verified",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "googleAgreement": "By continuing with Google, you agree to our",
+    "terms": "Terms of Service",
+    "and": "and",
+    "privacy": "Privacy Policy",
+    "rights": "NAJDA Team. All rights reserved.",
+    "selectLanguage": "Select Language",
+    "deleteFile": "Delete this file?",
+    "evidence": "Evidence"
   }
 }

@@ -22,10 +22,9 @@ export default function UnitAssignmentPanel({ incident, selection }: { incident:
   const selectedEntry = sorted.find((e) => e.unit.id === selectedId);
   const recommended = incident.aiTriage?.recommendedUnitTypes ?? [];
 
-  async function handleAssign() {
+  function handleAssign() {
     if (!selectedId) return;
-    await assignUnit.mutateAsync({ incidentId: incident.id, unitId: selectedId });
-    setSelectedId(null);
+    assignUnit.mutate({ incidentId: incident.id, unitId: selectedId }, { onSuccess: () => setSelectedId(null) });
   }
 
   return (

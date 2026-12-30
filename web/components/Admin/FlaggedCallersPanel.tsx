@@ -1,13 +1,14 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useFlaggedCallers } from "@/hooks/incidents/useFlaggedCallers";
 import { useToggleUserEnabled } from "@/hooks/users/useToggleUserEnabled";
-import { relativeTime } from "@/lib/dispatch/format";
 
 export default function FlaggedCallersPanel() {
+  const relativeTime = useRelativeTime();
   const t = useTranslations("callerHistory");
   const tCommon = useTranslations("common");
   const queryClient = useQueryClient();

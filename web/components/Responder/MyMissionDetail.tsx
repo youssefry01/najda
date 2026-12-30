@@ -9,6 +9,7 @@ import { useAvailableUnits } from "@/hooks/units/useAvailableUnits";
 import MissionRouteMap from "./MissionRouteMap";
 import ReportedForBadge from "@/components/Shared/ReportedForBadge";
 import DeviceIncidentBadge from "@/components/Shared/DeviceIncidentBadge";
+import PhoneReportBadge from "@/components/Shared/PhoneReportBadge";
 import { useHospitalTransferForMission } from "@/hooks/hospitals/useHospitalTransferForMission";
 import { useFacilities } from "@/hooks/facilities/useFacilities";
 import IncidentMediaGallery from "@/components/Shared/IncidentMediaGallery";
@@ -43,7 +44,9 @@ export default function MyMissionDetail({ mission }: { mission: Mission }) {
 
   return (
     <div className="mt-3 flex flex-col gap-3 border-t border-slate-100 dark:border-slate-800 pt-3">
-      {incident.device ? <DeviceIncidentBadge device={incident.device} /> : <ReportedForBadge reportedFor={incident.reportedFor} />}
+      <DeviceIncidentBadge device={incident.device} />
+      <PhoneReportBadge phoneReport={incident.phoneReport} />
+      {!incident.device && !incident.phoneReport && <ReportedForBadge reportedFor={incident.reportedFor} />}
 
       {(toHospital || mission.status !== "ARRIVED") && (
         <MissionRouteMap
@@ -79,7 +82,7 @@ export default function MyMissionDetail({ mission }: { mission: Mission }) {
         </div>
       )}
 
-      {!incident.device && <PatientMedicalProfilePanel incidentId={incident.id} reportedFor={incident.reportedFor} />}
+      {!incident.device && !incident.phoneReport && <PatientMedicalProfilePanel incidentId={incident.id} reportedFor={incident.reportedFor} />}
 
       <IncidentChatPanel incidentId={incident.id} />
       

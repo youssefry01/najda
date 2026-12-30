@@ -6,6 +6,7 @@ import { useMyShift } from "@/hooks/shifts/useMyShift";
 import ShiftStatusCard from "./ShiftStatusCard";
 import CrewList from "./CrewList";
 import MyMissionsPanel from "./MyMissionsPanel";
+import LiveIndicator from "@/components/ui/LiveIndicator";
 import type { User } from "@/types/user";
 
 export default function ResponderFeed({ user }: { user: User }) {
@@ -22,6 +23,7 @@ export default function ResponderFeed({ user }: { user: User }) {
         <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-100">{user.firstName} {user.lastName}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{tRole(user.roleName)}</p>
         {user?.facilityName && <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{user.facilityName}</p>}
+        <LiveIndicator />
       </div>
       
       <ShiftStatusCard />

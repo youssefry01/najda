@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Map, { Marker, Source, Layer } from "react-map-gl/maplibre";
+import { useMemo, useState } from "react";
+import Map, { Marker } from "react-map-gl/maplibre";
 import "@/lib/map/rtlText";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
@@ -9,13 +9,29 @@ import { Building2, MapPin } from "lucide-react";
 import { useIncidentMissions } from "@/hooks/missions/useIncidentMissions";
 import { useIncidentTransfers } from "@/hooks/hospitals/useIncidentTransfers";
 import TripEta from "./TripEta";
-import { fetchDrivingRoute } from "@/lib/dispatch/osrm";
+import ApproximateRouteNote from "@/components/Map/ApproximateRouteNote";
+import RouteModeToggle from "@/components/Map/RouteModeToggle";
+import TripRoute, { type RouteMode } from "@/components/Map/TripRoute";
+import { unitPosition } from "@/lib/dispatch/position";
 import { UnitIcon } from "@/lib/dispatch/unitIcons";
 import { VISIBLE_STATUSES, ROUTE_STATUSES, ROUTE_COLORS } from "@/lib/dispatch/missionRoutes";
+import type { Trip } from "@/hooks/missions/useDrivingRoute";
+import type { HospitalTransfer } from "@/types/hospitalTransfer";
 import type { Incident } from "@/types/incident";
 import type { UnitAssignmentSelection } from "@/hooks/dispatch/useUnitAssignmentSelection";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+
+/** An ambulance taking a patient to hospital. Only call it for a transfer whose positions are known. */
+function hospitalTrip(transfer: HospitalTransfer): Trip {
+  return {
+    from: {
+      latitude: (transfer.unitLatitude ?? transfer.unitFacilityLatitude)!,
+      longitude: (transfer.unitLongitude ?? transfer.unitFacilityLongitude)!,
+    },
+    to: { latitude: transfer.hospitalLatitude!, longitude: transfer.hospitalLongitude! },
+  };
+}
 
 export default function LiveOpsMap({ incident, assignment }: { incident: Incident; assignment?: UnitAssignmentSelection }) {
   const { data: missions } = useIncidentMissions(incident.id);
@@ -28,8 +44,7 @@ export default function LiveOpsMap({ incident, assignment }: { incident: Inciden
     ROUTE_STATUSES.includes(m.status)
   );
 
-  const [routeMode, setRouteMode] = useState<"driving" | "straight">("driving");
-  const [drivingRoutes, setDrivingRoutes] = useState<Record<number, [number, number][]>>({});
+  const [routeMode, setRouteMode] = useState<RouteMode>("driving");
 
   // Ambulances already taking a patient to a hospital: show where they are HEADING (the hospital), not only the
   // way to the incident. Uses the transfer's own unit position, so it works even when no unit-assignment
@@ -44,87 +59,22 @@ export default function LiveOpsMap({ incident, assignment }: { incident: Inciden
       ),
     [transfers],
   );
-  const tripsKey = JSON.stringify(
-    hospitalTrips.map((trip) => [trip.id, trip.unitLatitude ?? trip.unitFacilityLatitude, trip.unitLongitude ?? trip.unitFacilityLongitude, trip.hospitalLatitude, trip.hospitalLongitude]),
-  );
-  const [hospitalRoutes, setHospitalRoutes] = useState<Record<number, [number, number][]>>({});
-
-  useEffect(() => {
-    if (routeMode !== "driving" || hospitalTrips.length === 0) return;
-    let cancelled = false;
-    (async () => {
-      const entries = await Promise.all(
-        hospitalTrips.map(async (trip) => {
-          const route = await fetchDrivingRoute(
-            (trip.unitLongitude ?? trip.unitFacilityLongitude)!, (trip.unitLatitude ?? trip.unitFacilityLatitude)!,
-            trip.hospitalLongitude!, trip.hospitalLatitude!,
-          );
-          return route ? ([trip.id, route.coordinates] as const) : null;
-        }),
-      );
-      if (cancelled) return;
-      const next: Record<number, [number, number][]> = {};
-      for (const entry of entries) if (entry) next[entry[0]] = entry[1];
-      setHospitalRoutes(next);
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeMode, tripsKey]);
-
-  useEffect(() => {
-    if (routeMode !== "driving" || routeMissions.length === 0) return;
-    let cancelled = false;
-    (async () => {
-      const entries = await Promise.all(
-        routeMissions.map(async (m) => {
-          const unit = assignment?.units?.find((u) => u.id === m.unitId);
-          if (!unit) return null;
-
-          const lat = unit.latitude ?? unit.facilityLatitude;
-          const lon = unit.longitude ?? unit.facilityLongitude;
-          if (lat == null || lon == null) return null;
-
-          const route = await fetchDrivingRoute(
-            lon,
-            lat,
-            incident.longitude,
-            incident.latitude
-          );
-
-          return route ? ([m.id, route.coordinates] as const) : null;
-        })
-      );
-      if (cancelled) return;
-      const next: Record<number, [number, number][]> = {};
-      for (const entry of entries) if (entry) next[entry[0]] = entry[1];
-      setDrivingRoutes(next);
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeMode, missions, assignment?.units, incident.latitude, incident.longitude]);
-
-function straightLineFor(missionId: number): [number, number][] | null {
-  const mission = routeMissions.find((m) => m.id === missionId);
-  const unit = assignment?.units?.find((u) => u.id === mission?.unitId);
-
-  if (!unit) return null;
-
-  const lat = unit.latitude ?? unit.facilityLatitude;
-  const lon = unit.longitude ?? unit.facilityLongitude;
-
-  if (lat == null || lon == null) return null;
-
-  return [
-    [lon, lat],
-    [incident.longitude, incident.latitude],
-  ];
-}
+  const missionTrips = routeMissions.flatMap((mission) => {
+    const from = unitPosition(assignment?.units?.find((unit) => unit.id === mission.unitId));
+    return from ? [{ mission, trip: { from, to: { latitude: incident.latitude, longitude: incident.longitude } } }] : [];
+  });
+  const hospitalRoutes = hospitalTrips.map((transfer) => ({ transfer, trip: hospitalTrip(transfer) }));
+  /** A mission keeps one colour for its marker and its line, whatever the other missions do. */
+  const colorOf = (missionId: number) =>
+    ROUTE_COLORS[visibleMissions.findIndex((mission) => mission.id === missionId) % ROUTE_COLORS.length];
 
   return (
-    <div className="relative w-full h-full min-h-96 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800" dir="ltr">
-      <div className="absolute top-2 right-2 z-10 flex bg-white dark:bg-slate-900 rounded-md shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden text-xs font-medium">
-        <button type="button" onClick={() => setRouteMode("driving")} className={`px-2.5 py-1.5 transition-colors ${routeMode === "driving" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"}`}>Driving</button>
-        <button type="button" onClick={() => setRouteMode("straight")} className={`px-2.5 py-1.5 transition-colors ${routeMode === "straight" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"}`}>Straight</button>
+    <div data-testid="live-map" className="relative w-full h-full overflow-hidden border border-slate-200 dark:border-slate-800" dir="ltr">
+      <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-1.5">
+        <RouteModeToggle mode={routeMode} onChange={setRouteMode} />
+        {routeMode === "driving" && (
+          <ApproximateRouteNote trips={[...missionTrips, ...hospitalRoutes].map(({ trip }) => trip)} />
+        )}
       </div>
 
       {hospitalTrips.length > 0 && (
@@ -144,19 +94,14 @@ function straightLineFor(missionId: number): [number, number][] | null {
           </Marker>
 
           {/* Units actively working THIS incident -- always shown, colored per mission's route. */}
-          {visibleMissions.map((m, index) => {
-            const unit = assignment?.units?.find((u) => u.id === m.unitId);
-            if (!unit) return null;
-
-            const lat = unit.latitude ?? unit.facilityLatitude;
-            const lon = unit.longitude ?? unit.facilityLongitude;
-            if (lat == null || lon == null) return null;
-            const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
+          {visibleMissions.map((m) => {
+            const position = unitPosition(assignment?.units?.find((unit) => unit.id === m.unitId));
+            if (!position) return null;
             return (
-              <Marker key={`mission-${m.id}`} longitude={lon} latitude={lat} anchor="bottom">
+              <Marker key={`mission-${m.id}`} longitude={position.longitude} latitude={position.latitude} anchor="bottom">
                 <div className="dark:invert dark:hue-rotate-180" title={`${m.unitPlateNumber} · assigned`}>
-                  <div className="h-7 w-7 rounded-full flex items-center justify-center shadow-md border-2 border-white" style={{ backgroundColor: color }}>
-                    <UnitIcon unitType={unit.unitType} />
+                  <div className="h-7 w-7 rounded-full flex items-center justify-center shadow-md border-2 border-white" style={{ backgroundColor: colorOf(m.id) }}>
+                    <UnitIcon unitType={m.unitType} />
                   </div>
                 </div>
               </Marker>
@@ -190,48 +135,25 @@ function straightLineFor(missionId: number): [number, number][] | null {
           })}
 
           {/* Hospital trips: the hospital, the ambulance carrying the patient, and the route between them. */}
-          {hospitalTrips.map((trip) => {
-            const unitLat = (trip.unitLatitude ?? trip.unitFacilityLatitude)!;
-            const unitLon = (trip.unitLongitude ?? trip.unitFacilityLongitude)!;
-            const coords = routeMode === "driving" && hospitalRoutes[trip.id]
-              ? hospitalRoutes[trip.id]
-              : ([[unitLon, unitLat], [trip.hospitalLongitude!, trip.hospitalLatitude!]] as [number, number][]);
-            const drivingRoute = routeMode === "driving" && !!hospitalRoutes[trip.id];
-            return (
-              <div key={`trip-${trip.id}`}>
-                <Marker longitude={trip.hospitalLongitude!} latitude={trip.hospitalLatitude!} anchor="bottom">
-                  <div className="dark:invert dark:hue-rotate-180" title={trip.hospitalName ?? undefined}>
-                    <div className="h-8 w-8 rounded-full bg-purple-600 flex items-center justify-center shadow-lg border-2 border-white"><Building2 size={15} className="text-white" /></div>
-                  </div>
-                </Marker>
-                <Marker longitude={unitLon} latitude={unitLat} anchor="bottom">
-                  <div className="dark:invert dark:hue-rotate-180">
-                    <div className="h-7 w-7 rounded-full bg-purple-600 flex items-center justify-center shadow-md border-2 border-white"><UnitIcon unitType={trip.unitType as never} /></div>
-                  </div>
-                </Marker>
-                <Source id={`trip-route-${trip.id}`} type="geojson" data={{ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: {} }}>
-                  <Layer
-                    id={`trip-route-line-${trip.id}`}
-                    type="line"
-                    paint={drivingRoute
-                      ? { "line-color": "#9333ea", "line-width": 4, "line-opacity": 0.85 }
-                      : { "line-color": "#9333ea", "line-width": 3, "line-opacity": 0.6, "line-dasharray": [2, 2] }}
-                  />
-                </Source>
-              </div>
-            );
-          })}
+          {hospitalRoutes.map(({ transfer, trip }) => (
+            <div key={`trip-${transfer.id}`}>
+              <Marker longitude={trip.to.longitude} latitude={trip.to.latitude} anchor="bottom">
+                <div className="dark:invert dark:hue-rotate-180" title={transfer.hospitalName ?? undefined}>
+                  <div className="h-8 w-8 rounded-full bg-purple-600 flex items-center justify-center shadow-lg border-2 border-white"><Building2 size={15} className="text-white" /></div>
+                </div>
+              </Marker>
+              <Marker longitude={trip.from.longitude} latitude={trip.from.latitude} anchor="bottom">
+                <div className="dark:invert dark:hue-rotate-180">
+                  <div className="h-7 w-7 rounded-full bg-purple-600 flex items-center justify-center shadow-md border-2 border-white"><UnitIcon unitType={transfer.unitType as never} /></div>
+                </div>
+              </Marker>
+              <TripRoute id={`trip-route-${transfer.id}`} trip={trip} color="#9333ea" mode={routeMode} />
+            </div>
+          ))}
 
-          {routeMissions.map((m, index) => {
-            const coords = routeMode === "driving" ? drivingRoutes[m.id] : straightLineFor(m.id);
-            if (!coords) return null;
-            const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
-            return (
-              <Source key={`route-${m.id}`} id={`route-${m.id}`} type="geojson" data={{ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: {} }}>
-                <Layer id={`route-line-${m.id}`} type="line" paint={routeMode === "driving" ? { "line-color": color, "line-width": 4, "line-opacity": 0.8 } : { "line-color": color, "line-width": 3, "line-opacity": 0.7, "line-dasharray": [2, 2] }} />
-              </Source>
-            );
-          })}
+          {missionTrips.map(({ mission, trip }) => (
+            <TripRoute key={mission.id} id={`route-${mission.id}`} trip={trip} color={colorOf(mission.id)} mode={routeMode} />
+          ))}
         </Map>
       </div>
     </div>

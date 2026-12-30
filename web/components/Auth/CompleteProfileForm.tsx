@@ -11,6 +11,7 @@ import PhoneField, { isValidEgyptianMobile, toE164EgyptianPhone } from "./PhoneF
 import type { User, Gender } from "@/types/user";
 
 export default function CompleteProfileForm({ user }: { user: User }) {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("auth.completeProfile");
   const tErrors = useTranslations("auth.errors");
   const completeProfile = useCompleteProfile();
@@ -87,7 +88,7 @@ export default function CompleteProfileForm({ user }: { user: User }) {
             <div className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
               <Check className="w-4 h-4 text-emerald-500" />
               <span dir="ltr">{user.phone}</span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">— already verified</span>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400">{tLabel("alreadyVerified")}</span>
             </div>
           ) : (
             <PhoneField value={localPhone} onChange={setLocalPhone} error={phoneInvalid} />

@@ -20,6 +20,7 @@ type UnitTypeKey = keyof typeof UNIT_TYPE_LABEL;
 type UnitStatusKey = keyof typeof UNIT_STATUS_BADGE;
 
 export default function UnitsFeed() {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("admin.units");
   const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");
@@ -80,12 +81,12 @@ export default function UnitsFeed() {
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="flex flex-col gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute inset-s-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by plate, station, or lead..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100"
+              placeholder={tLabel("searchUnits")}
+              className="w-full ps-9 pe-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -107,22 +108,22 @@ export default function UnitsFeed() {
         </div>
 
         {isLoading ? (
-          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">Loading…</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("loading")}</p>
         ) : !units || units.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">No units yet.</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("noUnits")}</p>
         ) : filtered.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">No units match your search or filters.</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("noUnitsMatch")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  <th className="px-4 py-3 font-medium">Unit</th>
-                  <th className="px-4 py-3 font-medium">Type</th>
-                  <th className="px-4 py-3 font-medium">Station</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Lead</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-3 font-medium">{tLabel("unit")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("type")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("station")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("status")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("lead")}</th>
+                  <th className="px-4 py-3 font-medium text-end">{tLabel("actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,7 +139,7 @@ export default function UnitsFeed() {
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.facilityName ?? "—"}</td>
                     <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${UNIT_STATUS_BADGE[u.status]}`}>{tEnums(`unitStatus.${u.status}`)}</span></td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.currentLeadName ?? "—"}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       <div className="flex items-center justify-end gap-1">
                         {u.facilityLatitude != null && u.facilityLongitude != null && (
                           <button type="button" onClick={() => resetLocation.mutate(u.id)} disabled={resetLocation.isPending} className="px-2.5 py-1 cursor-pointer text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors disabled:opacity-50">
@@ -147,7 +148,7 @@ export default function UnitsFeed() {
                         )}
                         {u.currentLeadName && (
                           <button type="button" onClick={() => forceEndShift.mutate(u.id)} disabled={forceEndShift.isPending} className="px-2.5 py-1 cursor-pointer text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition-colors disabled:opacity-50">
-                            Force End Shift
+                            {tLabel("forceEndShift")}
                           </button>
                         )}
                         <button type="button" onClick={() => setEditing(u)} className="p-1.5 cursor-pointer text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-md transition-colors">
@@ -156,9 +157,9 @@ export default function UnitsFeed() {
                         {confirmingDeleteId === u.id ? (
                           <div className="flex items-center gap-1">
                             <button type="button" onClick={() => deleteUnit.mutate(u.id, { onSuccess: () => setConfirmingDeleteId(null) })} disabled={deleteUnit.isPending} className="px-2 py-1 cursor-pointer bg-red-600 text-white text-xs font-medium rounded-md disabled:opacity-50">
-                              {deleteUnit.isPending ? "…" : "Confirm"}
+                              {deleteUnit.isPending ? "…" : tLabel("confirm")}
                             </button>
-                            <button type="button" onClick={() => setConfirmingDeleteId(null)} className="text-xs cursor-pointer text-slate-500 dark:text-slate-400">Cancel</button>
+                            <button type="button" onClick={() => setConfirmingDeleteId(null)} className="text-xs cursor-pointer text-slate-500 dark:text-slate-400">{tLabel("cancel")}</button>
                           </div>
                         ) : (
                           <button type="button" onClick={() => setConfirmingDeleteId(u.id)} className="p-1.5 cursor-pointer text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition-colors">
@@ -176,7 +177,7 @@ export default function UnitsFeed() {
       </div>
 
       {deleteUnit.isError && (
-        <p className="text-sm text-red-600 dark:text-red-400">{deleteUnit.error instanceof Error ? deleteUnit.error.message : "Couldn't delete unit."}</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{deleteUnit.error instanceof Error ? deleteUnit.error.message : tLabel("deleteUnitError")}</p>
       )}
       {resetLocation.isError && (
         <p className="text-sm text-red-600 dark:text-red-400">{resetLocation.error instanceof Error ? resetLocation.error.message : t("resetLocationError")}</p>

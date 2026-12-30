@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "إغلاق",
     "loading": "جارٍ التحميل…",
     "save": "حفظ",
     "cancel": "إلغاء",
@@ -39,6 +40,12 @@
     "arabic": "العربية"
   },
   "enums": {
+    "aiPriority": {
+      "CRITICAL": "حرجة",
+      "HIGH": "عالية",
+      "MEDIUM": "متوسطة",
+      "LOW": "منخفضة"
+    },
     "gender": { "label": "الجنس", "MALE": "ذكر", "FEMALE": "أنثى" },
     "allergy": { "PENICILLIN": "بنسلين", "SULFA": "أدوية السلفا", "ASPIRIN": "أسبرين", "NSAIDS": "إيبوبروفين / مضادات الالتهاب غير الستيرويدية", "CODEINE": "كوديين", "CONTRAST_DYE": "صبغة التباين", "PEANUTS": "فول سوداني", "TREE_NUTS": "المكسرات", "EGGS": "البيض", "MILK": "الحليب", "SHELLFISH": "المحار", "LATEX": "لاتكس", "INSECT_STINGS": "لسعات الحشرات" },
     "medicalCondition": { "ASTHMA": "الربو", "DIABETES_TYPE_1": "السكري (النوع الأول)", "DIABETES_TYPE_2": "السكري (النوع الثاني)", "EPILEPSY": "الصرع", "HEART_DISEASE": "أمراض القلب", "HYPERTENSION": "ارتفاع ضغط الدم", "STROKE_HISTORY": "جلطة دماغية سابقة", "KIDNEY_DISEASE": "أمراض الكلى", "PACEMAKER_OR_IMPLANT": "جهاز تنظيم ضربات القلب / جهاز مزروع", "ON_BLOOD_THINNERS": "يتناول أدوية سيولة الدم", "PREGNANCY": "حمل", "G6PD_DEFICIENCY": "نقص إنزيم G6PD" },
@@ -347,15 +354,21 @@
     "optional": " — اختياري",
     "selectFacility": "اختر منشأة…",
     "unassigned": "غير معيّن",
-    "unregistered": " -- غير مسجّلة",
+    "unregistered": " – غير مسجّلة",
     "createError": "تعذّر إنشاء الحساب.",
     "creating": "جارٍ الإنشاء…",
     "createAccount": "إنشاء الحساب"
   },
   "incidentDetail": {
+    "backToList": "كل البلاغات",
+    "phoneReport": "مكالمة هاتفية، تلقاها {name}",
+    "injured": "عدد المصابين المُبلَّغ عنهم: {count}",
+    "timelineLabel": "السجل الزمني",
+    "duplicateTitle": "إغلاق كبلاغ مكرر للبلاغ رقم {id}؟",
+    "duplicateText": "سيتم إيقاف الوحدات المرسلة إلى هذا البلاغ.",
     "incidentLabel": "حادثة #{id}",
     "addressLabel": "العنوان",
-    "messageLabel": "رسالة المواطن",
+    "messageLabel": "نص البلاغ",
     "noMessage": "لا توجد رسالة.",
     "evidenceLabel": "الأدلة ({count})",
     "assignUnitLabel": "تعيين وحدة",
@@ -544,8 +557,8 @@
     "send": "إرسال الرسالة",
     "sending": "جارٍ الإرسال…",
     "sent": "تم الإرسال",
-    "success": "شكرًا لك -- تم إرسال رسالتك بنجاح.",
-    "error": "تعذّر إرسال رسالتك -- يرجى المحاولة مرة أخرى."
+    "success": "شكرًا لك – تم إرسال رسالتك بنجاح.",
+    "error": "تعذّر إرسال رسالتك – يرجى المحاولة مرة أخرى."
   },
   "roleDashboard": {
     "SUPER_ADMIN": "لوحة تحكم الإدارة", "ADMIN": "لوحة تحكم الإدارة",
@@ -904,7 +917,7 @@
   "chat": {
     "loading": "جارٍ تحميل المحادثة…",
     "noMessages": "لا توجد رسائل بعد.",
-    "readOnly": "هذه الحادثة مغلقة -- المحادثة للقراءة فقط.",
+    "readOnly": "هذه الحادثة مغلقة – المحادثة للقراءة فقط.",
     "placeholder": "اكتب رسالة...",
     "caller": "المتصل"
   },
@@ -930,22 +943,33 @@
     "fromStation": "، من المحطة",
     "assigning": "جارٍ التعيين…",
     "assign": "تعيين",
-    "selectedNote": "المحدد: {plate} -- اضغط تعيين للتأكيد، أو اختر وحدة أخرى.",
+    "selectedNote": "المحدد: {plate} – اضغط تعيين للتأكيد، أو اختر وحدة أخرى.",
     "assignError": "تعذّر تعيين الوحدة.",
     "locationUnavailable": "الموقع غير متاح"
   },
   "incidentQueue": {
-    "queue": "قائمة الانتظار",
-    "active": "نشطة",
-    "searchPlaceholder": "البحث في الحوادث...",
-    "noQueue": "لا توجد حوادث بانتظار.",
-    "noActive": "لا يوجد شيء نشط حاليًا."
+    "label": "قوائم البلاغات",
+    "waiting": "بانتظار",
+    "mine": "بلاغاتي",
+    "all": "كل المفتوحة",
+    "noMatch": "لا يوجد بلاغ يطابق بحثك.",
+    "loadError": "تعذّر تحميل البلاغات. جارٍ إعادة المحاولة…",
+    "empty": {
+      "waiting": "لا يوجد بلاغ بانتظار مُرسِل.",
+      "mine": "أنت لا تتولى أي بلاغ.",
+      "all": "لا توجد بلاغات مفتوحة."
+    },
+    "unhandled": "بلا مُرسِل",
+    "you": "أنت",
+    "phoneCall": "مكالمة هاتفية",
+    "reportedAgo": "الوقت منذ الإبلاغ",
+    "searchPlaceholder": "البحث في الحوادث..."
   },
   "sosPanel": {
     "title": "مركز الطوارئ",
     "description": "المساعدة الفورية متاحة. اختر فئة أو فعّل نداء الاستغاثة أدناه.",
     "sosButton": "SOS",
-    "pressToCall": "اضغط للاتصال بالطوارئ"
+    "pressToReport": "اضغط للإبلاغ عن حالة طارئة"
   },
   "myActiveIncidentPanel": {
     "yourMessage": "رسالتك",
@@ -953,7 +977,7 @@
     "updateError": "تعذّر التحديث.",
     "mediaError": "تعذّر إضافة هذا الملف.",
     "addMedia": "إضافة صورة أو فيديو أو تسجيل صوتي",
-    "lockedHint": "تم تعيين المساعدة -- لا يزال بإمكانك إضافة أدلة وتحديث عدد المصابين، لكن الرسالة الأصلية مقفلة.",
+    "lockedHint": "تم تعيين المساعدة – لا يزال بإمكانك إضافة أدلة وتحديث عدد المصابين، لكن الرسالة الأصلية مقفلة.",
     "uploading": "جارٍ الرفع…"
   },
   "cancelIncident": {
@@ -980,7 +1004,7 @@
     "afterDispatch": "منها {count} أُلغيت بعد إرسال الوحدات.",
     "falseReports": "بلاغات سابقة صنّفتها غرفة العمليات كاذبة (آخر {days} يومًا): {count}",
     "flaggedTitle": "متصلون للمراجعة ({count})",
-    "flaggedHint": "للمراجعة البشرية فقط -- لا يُطبَّق أي شيء هنا تلقائيًا، ولا يغيّر طريقة التعامل مع بلاغات المتصل. الإيقاف قرار متعمد من المشرف.",
+    "flaggedHint": "للمراجعة البشرية فقط – لا يُطبَّق أي شيء هنا تلقائيًا، ولا يغيّر طريقة التعامل مع بلاغات المتصل. الإيقاف قرار متعمد من المشرف.",
     "flaggedFalseReports": "{count} بلاغات صُنّفت كاذبة خلال {days} يومًا",
     "flaggedCancellations": "ألغى {cancelled} من أصل {total} بلاغات خلال {days} يومًا ({afterDispatch} بعد الإرسال)",
     "lastCancelled": "آخر إلغاء {when}",
@@ -1081,7 +1105,7 @@
   },
   "emergencyConfirmation": {
     "medicalSharing": { "label": "مشاركة ملفي الطبي مع فرق الطوارئ", "hint": "أوقف هذا الخيار إذا كنت تبلّغ عن حالة طوارئ لشخص آخر." },
-    "otherNotSupported": "خيار \"أخرى\" غير مدعوم من الخادم بعد -- يرجى اختيار طبي أو حريق أو شرطة.",
+    "otherNotSupported": "خيار \"أخرى\" غير مدعوم من الخادم بعد – يرجى اختيار طبي أو حريق أو شرطة.",
     "locationRequired": "يرجى مشاركة موقعك المباشر قبل الإرسال.",
     "locationOutsideEgypt": "يبدو أن الموقع المحدد خارج مصر. يرجى تعديل الدبوس.",
     "submitError": "تعذّر إرسال البلاغ. يرجى المحاولة مرة أخرى.",
@@ -1140,9 +1164,9 @@
   },
   "shiftStatusCard": {
     "loading": "جارٍ تحميل حالة النوبة…",
-    "onDuty": "في الخدمة -- {plate}",
+    "onDuty": "في الخدمة – {plate}",
     "since": "منذ {time}",
-    "live": "مباشر -- آخر تحديث {time}",
+    "live": "مباشر – آخر تحديث {time}",
     "waitingGps": "بانتظار GPS…",
     "locationDenied": "تم رفض إذن الموقع",
     "locationUnsupported": "الموقع غير مدعوم على هذا الجهاز",
@@ -1157,7 +1181,7 @@
     "endShift": "إنهاء النوبة",
     "leaveShift": "مغادرة النوبة",
     "offDuty": "خارج الخدمة",
-    "noUnitAssigned": "لا توجد وحدة معيّنة لحسابك بعد -- تواصل مع أحد المسؤولين.",
+    "noUnitAssigned": "لا توجد وحدة معيّنة لحسابك بعد – تواصل مع أحد المسؤولين.",
     "starting": "جارٍ البدء…",
     "startShift": "بدء النوبة",
     "startShiftAs": "ابدأ نوبة عمل بصفة {role}",
@@ -1165,12 +1189,12 @@
     "joinACrew": "انضم إلى طاقم",
     "ledBy": "بقيادة {name}",
     "joinAs": "انضم بصفة {role}",
-    "noUnitsAtFacility": "لا توجد وحدات في منشأتك بعد -- اسأل أحد المسؤولين.",
+    "noUnitsAtFacility": "لا توجد وحدات في منشأتك بعد – اسأل أحد المسؤولين.",
     "startShiftError": "تعذّر بدء النوبة."
   },
   "myMissionsPanel": {
     "loading": "جارٍ تحميل المهام…",
-    "pendingRespond": "بانتظار الرد -- استجب الآن",
+    "pendingRespond": "بانتظار الرد – استجب الآن",
     "reasonPlaceholder": "السبب",
     "accept": "قبول",
     "reject": "رفض",
@@ -1210,16 +1234,17 @@
     "notesPlaceholder": "ملاحظات (اختياري)",
     "sendVitals": "إرسال العلامات الحيوية",
     "sendingVitals": "جارٍ الإرسال…",
-    "vitalsError": "تعذّر إرسال العلامات الحيوية -- قد لا يكون هذا المستشفى مسجّلاً لاستقبال العلامات الحيوية المباشرة.",
-    "transferComplete": "اكتمل النقل -- تم حل المهمة."
+    "vitalsError": "تعذّر إرسال العلامات الحيوية – قد لا يكون هذا المستشفى مسجّلاً لاستقبال العلامات الحيوية المباشرة.",
+    "transferComplete": "اكتمل النقل – تم حل المهمة."
   },
   "missionRouteMap": {
+    "approximate": "الخط المتقطع: مسار تقريبي، مسار الطريق غير متاح بعد",
     "driving": "بالسيارة",
     "straight": "مسار مباشر",
     "yourStation": "محطتك",
     "yourUnit": "وحدتك",
-    "noUnitLocation": "موقع وحدتك غير متاح -- يتم عرض الوجهة فقط",
-    "fromStation": "من المحطة -- لا يوجد GPS مباشر",
+    "noUnitLocation": "موقع وحدتك غير متاح – يتم عرض الوجهة فقط",
+    "fromStation": "من المحطة – لا يوجد GPS مباشر",
     "otherUnits": "وحدات أخرى ({count})",
     "recenter": "العودة إلى موقع الحادثة"
   },
@@ -1534,5 +1559,187 @@
       "LOW": "منخفض",
       "NONE": "لا يوجد"
     }
+  },
+  "liveStatus": {
+    "connecting": "جارٍ الاتصال…",
+    "connectingHint": "يتم فتح الاتصال المباشر.",
+    "live": "مباشر",
+    "liveHint": "تظهر التغييرات هنا لحظة حدوثها.",
+    "backup": "الوضع الاحتياطي",
+    "backupHint": "التحديثات المباشرة محجوبة أو غير متاحة، لذلك يتم تحديث هذه الصفحة كل 5 ثوانٍ."
+  },
+  "reporter": {
+    "phoneCaller": "متصل هاتفي",
+    "unknown": "مُبلِّغ غير معروف"
+  },
+  "ownership": {
+    "label": "من يتولى هذا البلاغ",
+    "nobody": "لا أحد يتولى هذا البلاغ",
+    "mine": "أنت تتولى هذا البلاغ",
+    "other": "{name} يتولى هذا البلاغ ({since})",
+    "take": "تولي البلاغ",
+    "release": "إعادة إلى القائمة",
+    "takeOver": "تولي بدلًا منه",
+    "reasonLabel": "لماذا تتولى البلاغ؟ سيتم إبلاغ {name}.",
+    "confirmTakeOver": "تولي الآن"
+  },
+  "dispatchToolbar": {
+    "online": "{count, plural, zero {لا يوجد مُرسِلون متصلون} one {مُرسِل واحد متصل} two {مُرسِلان متصلان} few {# مُرسِلين متصلين} many {# مُرسِلًا متصلًا} other {# مُرسِل متصل}}",
+    "soundOn": "الصوت مفعّل",
+    "soundOff": "الصوت متوقف",
+    "newPhoneReport": "بلاغ هاتفي جديد"
+  },
+  "timeline": {
+    "loading": "جارٍ تحميل السجل…",
+    "error": "تعذّر تحميل السجل.",
+    "empty": "لا توجد أحداث مسجلة بعد.",
+    "system": "النظام",
+    "reported": {
+      "CITIZEN_APP": "تم الإبلاغ عبر التطبيق",
+      "SENSOR_DEVICE": "أطلقه جهاز",
+      "PHONE_CALL": "تم الإبلاغ هاتفيًا"
+    },
+    "events": {
+      "EDITED": "تم تصحيح تفاصيل البلاغ",
+      "TAKEN": "تولى البلاغ",
+      "TAKEN_OVER": "تولى البلاغ بدلًا من {from}: {reason}",
+      "RELEASED": "أعاد البلاغ إلى القائمة",
+      "OWNER_LOST": "انقطع اتصال {from}؛ عاد البلاغ إلى القائمة",
+      "UNIT_ASSIGNED": "تم تعيين {unit}",
+      "UNIT_ACCEPTED": "{unit} قبلت المهمة",
+      "UNIT_REJECTED": "{unit} رفضت المهمة",
+      "UNIT_WITHDREW": "{unit} انسحبت",
+      "UNIT_EN_ROUTE": "{unit} في الطريق",
+      "UNIT_ARRIVED": "{unit} وصلت إلى الموقع",
+      "UNIT_FINISHED": "{unit} أنهت المهمة",
+      "ASSIGNMENT_CANCELLED": "تم إلغاء تعيين {unit}",
+      "MARKED_DUPLICATE": "أُغلق كبلاغ مكرر للبلاغ رقم {of}",
+      "MARKED_FALSE_REPORT": "وُسم كبلاغ كاذب: {reason}",
+      "FALSE_REPORT_CLEARED": "أُزيل وسم البلاغ الكاذب",
+      "CANCELLED": "أُلغي: {reason}",
+      "RESOLVED": "تم حل البلاغ"
+    }
+  },
+  "phoneReport": {
+    "title": "بلاغ هاتفي جديد",
+    "editTitle": "تصحيح البلاغ الهاتفي رقم {id}",
+    "phone": "رقم المتصل",
+    "numberHidden": "الرقم مخفي أو غير معروف",
+    "phoneError": "أدخل الرقم (من 3 إلى 15 رقمًا) أو حدد «مخفي».",
+    "name": "اسم المتصل (اختياري)",
+    "category": "ما المطلوب؟",
+    "categoryError": "اختر نوع الطوارئ.",
+    "description": "ماذا حدث؟",
+    "descriptionPlaceholder": "بكلمات المتصل: ماذا حدث، من المصاب، وهل هناك خطر الآن",
+    "descriptionError": "اكتب ما قاله المتصل.",
+    "injured": "عدد المصابين",
+    "location": "أين؟",
+    "locationError": "ضع العلامة على الخريطة.",
+    "addressPlaceholder": "الشارع أو معلم أو المنطقة، ثم Enter",
+    "search": "بحث",
+    "searching": "جارٍ البحث…",
+    "matches": "الأماكن التي تم العثور عليها",
+    "noMatches": "لم يتم العثور على مكان. انقر على الخريطة لوضع العلامة.",
+    "searchFailed": "البحث غير متاح. انقر على الخريطة لوضع العلامة.",
+    "pinHint": "انقر على الخريطة لوضع العلامة أو تحريكها.",
+    "outsideEgypt": "هذه النقطة خارج مصر.",
+    "nearbyTitle": "{count, plural, one {يوجد بلاغ مفتوح قريب. هل هو نفسه؟} two {يوجد بلاغان مفتوحان قريبان. هل هو أحدهما؟} other {توجد # بلاغات مفتوحة قريبة. هل هو أحدها؟}}",
+    "metersAway": "على بُعد {meters} م",
+    "openInstead": "فتح هذا البلاغ",
+    "incomplete": "بعض البيانات المطلوبة ناقصة.",
+    "submit": "إنشاء البلاغ",
+    "saving": "جارٍ الحفظ…",
+    "saveChanges": "حفظ التغييرات",
+    "discardTitle": "هل تريد تجاهل هذا البلاغ؟",
+    "discardText": "لم يتم حفظ ما كتبته.",
+    "discard": "تجاهل"
+  },
+  "errorScreen": {
+    "errorTitle": "حدث خطأ ما",
+    "errorText": "تعذّر عرض هذه الصفحة. بياناتك آمنة؛ يرجى المحاولة مرة أخرى.",
+    "notFoundTitle": "الصفحة غير موجودة",
+    "notFoundText": "هذا العنوان غير موجود أو تم نقل الصفحة.",
+    "retry": "حاول مرة أخرى",
+    "home": "الذهاب إلى الصفحة الرئيسية",
+    "emergencyNumbers": "في حالة الطوارئ اتصل بـ 122 (الشرطة) أو 123 (الإسعاف) أو 180 (الإطفاء)."
+  },
+  "disabledAccount": {
+    "title": "الحساب معطّل",
+    "text": "تم تعطيل حسابك. يرجى التواصل مع أحد المسؤولين إذا كنت تعتقد أن هذا خطأ."
+  },
+  "phoneReportBadge": {
+    "title": "بلاغ هاتفي تلقاه {name}",
+    "note": "المتصل ليس على التطبيق ولا يمكنه قراءة المحادثة. اسأل المُرسِل إذا احتجت إلى تفاصيل أكثر."
+  },
+  "labels": {
+    "applicationsTitle": "طلبات المستجيبين الأوائل",
+    "applicationsSubtitle": "مواطنون يتقدمون ليصبحوا مستجيبين أوائل.",
+    "all": "الكل",
+    "loading": "جارٍ التحميل…",
+    "noApplications": "لا توجد طلبات هنا.",
+    "noMotivation": "لم يُذكر الدافع.",
+    "submitted": "تاريخ التقديم",
+    "note": "ملاحظة:",
+    "reasonOptional": "السبب (اختياري)",
+    "confirmReject": "تأكيد الرفض",
+    "cancel": "إلغاء",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "noDocuments": "لا توجد مستندات مرفقة، لأن الطلب أقدم من قاعدة المستندات المطلوبة.",
+    "backfillError": "تعذّر بدء ملء العناوين.",
+    "searchFacilities": "البحث في المنشآت...",
+    "facilities": "منشأة",
+    "noFacilities": "لا توجد منشآت مطابقة.",
+    "name": "الاسم",
+    "type": "النوع",
+    "coordinates": "الإحداثيات",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "registered": "مسجّلة",
+    "unregistered": "غير مسجّلة",
+    "edit": "تعديل",
+    "editUnit": "تعديل الوحدة",
+    "addUnit": "إضافة وحدة",
+    "ambulance": "إسعاف",
+    "fireTruck": "سيارة إطفاء",
+    "policeCar": "سيارة شرطة",
+    "firstResponder": "مستجيب أول",
+    "plateNumber": "رقم اللوحة",
+    "homeStation": "المحطة الأساسية",
+    "searchStations": "البحث في المحطات…",
+    "saveUnitError": "تعذّر حفظ الوحدة.",
+    "saving": "جارٍ الحفظ…",
+    "saveChanges": "حفظ التغييرات",
+    "createUnit": "إنشاء وحدة",
+    "searchUnits": "البحث برقم اللوحة أو المحطة أو القائد...",
+    "noUnits": "لا توجد وحدات بعد.",
+    "noUnitsMatch": "لا توجد وحدات تطابق بحثك أو عوامل التصفية.",
+    "unit": "الوحدة",
+    "station": "المحطة",
+    "lead": "القائد",
+    "forceEndShift": "إنهاء المناوبة",
+    "confirm": "تأكيد",
+    "deleteUnitError": "تعذّر حذف الوحدة.",
+    "searchUsers": "البحث بالاسم أو البريد أو الهاتف...",
+    "users": "مستخدم",
+    "loadUsersError": "تعذّر تحميل المستخدمين.",
+    "noUsers": "لا يوجد مستخدمون يطابقون بحثك.",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "role": "الدور",
+    "active": "نشط",
+    "disabled": "معطّل",
+    "view": "عرض",
+    "alreadyVerified": "— تم التحقق منه",
+    "hidePassword": "إخفاء كلمة المرور",
+    "showPassword": "إظهار كلمة المرور",
+    "googleAgreement": "بالمتابعة باستخدام Google فإنك توافق على",
+    "terms": "شروط الخدمة",
+    "and": "و",
+    "privacy": "سياسة الخصوصية",
+    "rights": "فريق نجدة. جميع الحقوق محفوظة.",
+    "selectLanguage": "اختر اللغة",
+    "deleteFile": "هل تريد حذف هذا الملف؟",
+    "evidence": "دليل"
   }
 }

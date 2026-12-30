@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 import type { Mission } from "@/types/mission";
 
 export function useIncidentMissions(incidentId: number | null) {

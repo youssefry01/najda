@@ -10,7 +10,7 @@ export default function LoginPage() {
 
   return (
     <AuthGuard redirectIfAuthenticated redirectPath={getRoleHome(user?.roleName)}>
-      <LoginForm />
+      <main><LoginForm /></main>
     </AuthGuard>
   );
 }

@@ -1,5 +1,5 @@
 # ---------- Dependencies ----------
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Strict on purpose: if this fails with "package.json and package-lock.json are not in sync", run `npm install`
@@ -7,7 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---------- Build ----------
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 # NEXT_PUBLIC_* values are inlined into the browser bundle by `next build`, so they must exist HERE, as build
@@ -54,7 +54,7 @@ RUN npm run postinstall
 RUN npm run build
 
 # ---------- Runtime ----------
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

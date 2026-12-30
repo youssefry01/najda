@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Map, { Marker, Source, Layer, NavigationControl, type MapRef } from "react-map-gl/maplibre";
+import Map, { Marker, NavigationControl, type MapRef } from "react-map-gl/maplibre";
 import "@/lib/map/rtlText";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 import { MapPin, Users, LocateFixed, Building2 } from "lucide-react";
-import { fetchDrivingRoute } from "@/lib/dispatch/osrm";
+import ApproximateRouteNote from "@/components/Map/ApproximateRouteNote";
+import RouteModeToggle from "@/components/Map/RouteModeToggle";
+import TripRoute, { type RouteMode } from "@/components/Map/TripRoute";
+import { unitPosition } from "@/lib/dispatch/position";
+import { viewOf } from "@/lib/map/bounds";
 import { UnitIcon } from "@/lib/dispatch/unitIcons";
-import { useTeammateRoutes } from "@/hooks/missions/useTeammateRoutes";
 import { missionStatusLabel } from "@/lib/dispatch/format";
 import { OWN_ROUTE_COLOR, isRoutable, type TeammateUnit } from "@/lib/dispatch/missionRoutes";
 import type { UnitType } from "@/types/unit";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
-
-type RouteMode = "driving" | "straight";
 
 export default function MissionRouteMap({
   unitType, unitLatitude, unitLongitude, facilityLatitude, facilityLongitude, destinationLatitude, destinationLongitude, teammates = [],
@@ -33,41 +34,24 @@ export default function MissionRouteMap({
 }) {
   const t = useTranslations("missionRouteMap");
   const [routeMode, setRouteMode] = useState<RouteMode>("driving");
-  const [drivingCoords, setDrivingCoords] = useState<[number, number][] | null>(null);
 
   const tEnums = useTranslations("enums");
   const [showTeammates, setShowTeammates] = useState(true);
-  const teammateRoutes = useTeammateRoutes(
-    teammates,
-    { latitude: destinationLatitude, longitude: destinationLongitude },
-    showTeammates && routeMode === "driving",
-  );
 
   const mapRef = useRef<MapRef>(null);
 
   const recenterOnIncident = () =>
     mapRef.current?.flyTo({ center: [destinationLongitude, destinationLatitude], zoom: 14, duration: 800 });
 
-  const lat = unitLatitude ?? facilityLatitude;
-  const lon = unitLongitude ?? facilityLongitude;
-  const hasUnitPosition = lat != null && lon != null;
-  const usingFacility = hasUnitPosition && unitLatitude == null;
-
-  useEffect(() => {
-    if (routeMode !== "driving" || !hasUnitPosition) return;
-    let cancelled = false;
-    fetchDrivingRoute(lon!, lat!, destinationLongitude, destinationLatitude).then((route) => {
-      if (!cancelled) setDrivingCoords(route?.coordinates ?? null);
-    });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeMode, lat, lon, destinationLatitude, destinationLongitude]);
-
-  const centerLon = hasUnitPosition ? (lon! + destinationLongitude) / 2 : destinationLongitude;
-  const centerLat = hasUnitPosition ? (lat! + destinationLatitude) / 2 : destinationLatitude;
-  const coords: [number, number][] | null = hasUnitPosition
-    ? (routeMode === "driving" && drivingCoords ? drivingCoords : [[lon!, lat!], [destinationLongitude, destinationLatitude]])
-    : null;
+  const origin = unitPosition({
+    latitude: unitLatitude, longitude: unitLongitude, facilityLatitude, facilityLongitude,
+  });
+  const usingFacility = origin !== null && unitLatitude == null;
+  const destination = { latitude: destinationLatitude, longitude: destinationLongitude };
+  const ownTrip = origin && { from: origin, to: destination };
+  const teammateTrips = showTeammates
+    ? teammates.filter(isRoutable).map((unit) => ({ unit, trip: { from: unit, to: destination } }))
+    : [];
 
   return (
     <div className="relative w-full h-48 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800" dir="ltr">
@@ -94,15 +78,18 @@ export default function MissionRouteMap({
         </button>
       </div>
 
-      {hasUnitPosition && (
-        <div className="absolute top-2 right-2 z-10 flex bg-white dark:bg-slate-900 rounded-md shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px] font-medium">
-          <button type="button" onClick={() => setRouteMode("driving")} className={`px-2 py-1 cursor-pointer ${routeMode === "driving" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>{t("driving")}</button>
-          <button type="button" onClick={() => setRouteMode("straight")} className={`px-2 py-1 cursor-pointer ${routeMode === "straight" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>{t("straight")}</button>
+      {origin && (
+        <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-1.5">
+          <RouteModeToggle mode={routeMode} onChange={setRouteMode} />
+          {routeMode === "driving" && ownTrip && (
+            <ApproximateRouteNote trips={[ownTrip, ...teammateTrips.map(({ trip }) => trip)]} />
+          )}
         </div>
       )}
 
       <div className="absolute inset-0 dark:invert dark:hue-rotate-180">
-        <Map ref={mapRef} initialViewState={{ longitude: centerLon, latitude: centerLat, zoom: hasUnitPosition ? 12 : 14 }} mapStyle="https://tiles.openfreemap.org/styles/liberty">
+        {/* Framed again once the unit's position arrives, and when the trip turns from the incident to the hospital. */}
+        <Map key={`${destinationKind}-${origin !== null}`} ref={mapRef} initialViewState={viewOf(origin ? [origin, destination] : [destination])} mapStyle="https://tiles.openfreemap.org/styles/liberty">
           <NavigationControl position="bottom-right" showCompass={false} />
           {showTeammates && teammates.map((unit) => (
             <Marker key={`teammate-${unit.missionId}`} longitude={unit.longitude} latitude={unit.latitude} anchor="bottom">
@@ -113,21 +100,17 @@ export default function MissionRouteMap({
               </div>
             </Marker>
           ))}
-          {showTeammates && teammates.filter(isRoutable).map((unit) => (
-            <RouteLine
+          {teammateTrips.map(({ unit, trip }) => (
+            <TripRoute
               key={`teammate-route-${unit.missionId}`}
               id={`teammate-route-${unit.missionId}`}
-              coordinates={
-                routeMode === "driving" && teammateRoutes[unit.missionId]
-                  ? teammateRoutes[unit.missionId]
-                  : [[unit.longitude, unit.latitude], [destinationLongitude, destinationLatitude]]
-              }
+              trip={trip}
               color={unit.color}
-              dashed={routeMode === "straight"}
+              mode={routeMode}
             />
           ))}
-          {hasUnitPosition && (
-            <Marker longitude={lon!} latitude={lat!} anchor="bottom">
+          {origin && (
+            <Marker longitude={origin.longitude} latitude={origin.latitude} anchor="bottom">
               <div className="dark:invert dark:hue-rotate-180" title={usingFacility ? t("yourStation") : t("yourUnit")}>
                 <div className="h-7 w-7 rounded-full bg-blue-600 flex items-center justify-center shadow-md border-2 border-white"><UnitIcon unitType={unitType} /></div>
               </div>
@@ -149,28 +132,18 @@ export default function MissionRouteMap({
               )}
             </div>
           </Marker>
-          {coords && <RouteLine id="mission-route" coordinates={coords} color={destinationKind === "hospital" ? "#9333ea" : OWN_ROUTE_COLOR} dashed={routeMode === "straight"} />}
+          {ownTrip && (
+            <TripRoute
+              id="mission-route"
+              trip={ownTrip}
+              color={destinationKind === "hospital" ? "#9333ea" : OWN_ROUTE_COLOR}
+              mode={routeMode}
+            />
+          )}
         </Map>
       </div>
-      {!hasUnitPosition && <p className="absolute bottom-1 left-2 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded">{t("noUnitLocation")}</p>}
+      {!origin && <p className="absolute bottom-1 left-2 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded">{t("noUnitLocation")}</p>}
       {usingFacility && <p className="absolute bottom-1 left-2 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded">{t("fromStation")}</p>}
     </div>
-  );
-}
-
-function RouteLine({ id, coordinates, color, dashed }: { id: string; coordinates: [number, number][]; color: string; dashed: boolean }) {
-  return (
-    <Source id={id} type="geojson" data={{ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} }}>
-      <Layer
-        id={`${id}-line`}
-        type="line"
-        paint={{
-          "line-color": color,
-          "line-width": dashed ? 3 : 4,
-          "line-opacity": dashed ? 0.7 : 0.8,
-          ...(dashed && { "line-dasharray": [2, 2] }),
-        }}
-      />
-    </Source>
   );
 }

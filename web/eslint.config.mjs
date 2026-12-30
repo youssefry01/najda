@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Copied from the maplibre-gl package at install time.
+    "public/maplibre/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

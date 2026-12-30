@@ -27,7 +27,7 @@ export default function AdminFeed() {
     const count = (...roles: string[]) => roles.reduce((sum, role) => sum + (summary?.byRole[role] ?? 0), 0);
     return [
       { label: t("totalUsers"), value: summary?.total ?? 0, icon: Users },
-      { label: t("staff"), value: count("DISPATCHER", "HOSPITAL_STAFF"), icon: Truck },
+      { label: t("staff"), value: count("DISPATCHER", "HOSPITAL_STAFF", "FACILITY_MANAGER", "AMBULANCE_CREW", "POLICE", "FIREFIGHTER", "FIRST_RESPONDER"), icon: Truck },
       { label: t("citizens"), value: count("CITIZEN"), icon: Building2 },
       { label: t("admins"), value: count("ADMIN", "SUPER_ADMIN"), icon: ShieldCheck },
     ];

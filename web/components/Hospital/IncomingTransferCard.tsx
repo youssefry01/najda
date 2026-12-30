@@ -17,7 +17,7 @@ export default function IncomingTransferCard({ transfer, selected, onClick, mute
     <button
       type="button"
       onClick={onClick}
-      className={`w-full text-left p-3 border-b border-slate-100 dark:border-slate-800/60 transition-colors ${selected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"} ${muted ? "opacity-60" : ""}`}
+      className={`w-full text-start p-3 border-b border-slate-100 dark:border-slate-800/60 transition-colors ${selected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"} ${muted ? "opacity-60" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t("transferLabel", { id: transfer.id })}</p>

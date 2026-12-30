@@ -6,6 +6,7 @@ import LogoIcon from "../ui/LogoIcon";
 import StatusPill from "../ui/StatusPill";
 
 export default function Footer() {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("footer");
   const currentYear = new Date().getUTCFullYear();
 
@@ -38,7 +39,7 @@ export default function Footer() {
         <div className="flex flex-col items-center gap-3 sm:items-end">
           <StatusPill />
           <p className="lg:text-sm text-xs text-slate-500 text-text-muted">
-            &copy; {currentYear} NAJDA Team. All rights reserved.
+            &copy; {currentYear} {tLabel("rights")}
           </p>
         </div>
       </div>

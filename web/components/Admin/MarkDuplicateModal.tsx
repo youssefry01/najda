@@ -1,22 +1,26 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
+import { useReporterName } from "@/hooks/incidents/useReporterName";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
-import { useIncidentQueue } from "@/hooks/incidents/useIncidentQueue";
+import { useActiveIncidents } from "@/hooks/incidents/useActiveIncidents";
 import { useMarkDuplicate } from "@/hooks/incidents/useMarkDuplicate";
-import { categoryLabel, relativeTime } from "@/lib/dispatch/format";
-import { reporterName } from "@/lib/incidents/reporter";
+import { categoryLabel } from "@/lib/dispatch/format";
 import type { Incident } from "@/types/incident";
 
 export default function MarkDuplicateModal({ incident, onClose }: { incident: Incident; onClose: () => void }) {
+  const relativeTime = useRelativeTime();
+  const reporterName = useReporterName();
   const t = useTranslations("markDuplicate");
   const tEnums = useTranslations("enums");
-  const { data: queue } = useIncidentQueue();
+  // The original is usually already being handled, so every open incident is offered, not only waiting ones.
+  const { data: openIncidents } = useActiveIncidents();
   const markDuplicate = useMarkDuplicate();
   const [query, setQuery] = useState("");
 
-  const candidates = (queue ?? []).filter(
+  const candidates = (openIncidents ?? []).filter(
     (i) => i.id !== incident.id && (!query || reporterName(i).toLowerCase().includes(query.toLowerCase()) || String(i.id).includes(query))
   );
 
@@ -40,7 +44,7 @@ export default function MarkDuplicateModal({ incident, onClose }: { incident: In
                   type="button"
                   onClick={() => markDuplicate.mutate({ incidentId: incident.id, canonicalIncidentId: c.id }, { onSuccess: onClose })}
                   disabled={markDuplicate.isPending}
-                  className="flex items-center justify-between px-3 py-2 cursor-pointer border border-slate-200 dark:border-slate-700 rounded-md text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                  className="flex items-center justify-between px-3 py-2 cursor-pointer border border-slate-200 dark:border-slate-700 rounded-md text-start text-sm hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                 >
                   <span className="text-slate-900 dark:text-slate-100">#{c.id} — {reporterName(c)} ({categoryLabel(tEnums, c.category)})</span>
                   <span className="text-xs text-slate-400 dark:text-slate-500">{relativeTime(c.createdAt)}</span>

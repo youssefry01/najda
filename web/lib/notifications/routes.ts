@@ -27,6 +27,8 @@ export function notificationHref(
 
     case "INCIDENT_NEW":
     case "INCIDENT_CANCELLED_BY_CITIZEN":
+    case "INCIDENT_UNATTENDED":
+    case "INCIDENT_TAKEN_OVER":
     case "MISSION_REJECTED":
     case "MISSION_WITHDRAWN":
     case "MISSION_OFFERED":

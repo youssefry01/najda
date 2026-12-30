@@ -86,7 +86,7 @@ export default function SearchableSelect({
             <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); onSearchChange?.(e.target.value); }} placeholder={resolvedSearchPlaceholder} className="w-full px-3 py-2 text-sm border-b border-slate-200 dark:border-slate-700 bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none" />
           )}
           {showNone && (
-            <button type="button" onClick={() => { onChange(null); setOpen(false); resetQuery(); }} className="w-full cursor-pointer text-left px-3 py-2 text-sm text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700">{t("none")}</button>
+            <button type="button" onClick={() => { onChange(null); setOpen(false); resetQuery(); }} className="w-full cursor-pointer text-start px-3 py-2 text-sm text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700">{t("none")}</button>
           )}
           {filtered.length === 0 ? (
             <p className="px-3 py-2 text-sm text-slate-400 dark:text-slate-500">{t("noMatches")}</p>
@@ -94,7 +94,7 @@ export default function SearchableSelect({
             filtered.map((o) => {
               const isSelected = o.value === value;
               return (
-                <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); resetQuery(); }} className={`w-full cursor-pointer text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 ${highlightSelected && isSelected ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium" : "text-slate-900 dark:text-slate-100"}`}>
+                <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); resetQuery(); }} className={`w-full cursor-pointer text-start px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 ${highlightSelected && isSelected ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium" : "text-slate-900 dark:text-slate-100"}`}>
                   {o.label}{showHint && o.hint && <span className="text-xs text-slate-400 ms-1.5">{o.hint}</span>}
                 </button>
               );

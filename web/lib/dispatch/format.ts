@@ -41,6 +41,14 @@ export const PRIORITY_BADGE: Record<AiPriority, string> = {
   LOW: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
 };
 
+/** The coloured edge of a row in the queue. */
+export const PRIORITY_EDGE: Record<AiPriority, string> = {
+  CRITICAL: "border-s-red-600",
+  HIGH: "border-s-orange-500",
+  MEDIUM: "border-s-amber-400",
+  LOW: "border-s-emerald-500",
+};
+
 export const INCIDENT_STATUS_LABEL: Record<IncidentStatus, string> = {
   NEW: "New",
   AI_PROCESSED: "AI Processed",
@@ -74,15 +82,6 @@ export const MISSION_STATUS_BADGE: Record<MissionStatus, string> = {
   COMPLETED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
   CANCELLED: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
 };
-
-export function relativeTime(iso: string): string {
-  const diffMin = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.round(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  return new Date(iso).toLocaleDateString();
-}
 
 export function incidentStatusLabel(t: ReturnType<typeof useTranslations<"enums">>, status: IncidentStatus): string {
   return t(`incidentStatus.${status}`);

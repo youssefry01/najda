@@ -1,3 +1,4 @@
+import { unitPosition } from "@/lib/dispatch/position";
 import type { Mission, MissionStatus } from "@/types/mission";
 import type { ResponseUnit, UnitType } from "@/types/unit";
 
@@ -38,17 +39,15 @@ export function getTeammateUnits(current: Mission, incidentMissions: Mission[], 
       if (!VISIBLE_STATUSES.includes(m.status)) return [];
 
       const unit = units.find((u) => u.id === m.unitId);
-      const latitude = unit?.latitude ?? unit?.facilityLatitude;
-      const longitude = unit?.longitude ?? unit?.facilityLongitude;
-      if (latitude == null || longitude == null) return [];
+      const position = unitPosition(unit);
+      if (!position) return [];
 
       return [{
         missionId: m.id,
         plateNumber: m.unitPlateNumber || null,
         unitType: m.unitType,
         status: m.status,
-        latitude,
-        longitude,
+        ...position,
         color: ROUTE_COLORS[(index + 1) % ROUTE_COLORS.length],
       }];
     });

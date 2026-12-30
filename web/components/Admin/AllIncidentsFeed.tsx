@@ -1,27 +1,33 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
+import { useReporterName } from "@/hooks/incidents/useReporterName";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAllIncidents } from "@/hooks/incidents/useAllIncidents";
 import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel } from "@/lib/dispatch/format";
-import { relativeTime } from "@/lib/dispatch/format";
-import AdminIncidentDetailPanel from "./AdminIncidentDetailPanel";
-import { reporterName } from "@/lib/incidents/reporter";
+import IncidentDetail from "@/components/Dispatch/IncidentDetail";
+import { useDispatcherPresence } from "@/hooks/dispatch/useDispatcherPresence";
 import { DeviceChip } from "@/components/Shared/DeviceIncidentBadge";
 import FlaggedCallersPanel from "./FlaggedCallersPanel";
-import type { Incident, IncidentStatus } from "@/types/incident";
+import type { IncidentStatus } from "@/types/incident";
 
 const ALL_STATUSES: IncidentStatus[] = ["NEW", "AI_PROCESSED", "DISPATCHER_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CANCELLED"];
 
 export default function AllIncidentsFeed() {
+  const relativeTime = useRelativeTime();
+  const reporterName = useReporterName();
   const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");
   const t = useTranslations("allIncidents");
   const { data: incidents, isLoading } = useAllIncidents();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<IncidentStatus | "all">("all");
-  const [selected, setSelected] = useState<Incident | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Looked up on every refresh, so the open incident is never an old copy.
+  const selected = incidents?.find((incident) => incident.id === selectedId);
+  useDispatcherPresence(); // an admin can handle incidents from here too
 
   const filtered = useMemo(() => {
     if (!incidents) return [];
@@ -31,7 +37,7 @@ export default function AllIncidentsFeed() {
       const matchesQuery = !q || reporterName(i).toLowerCase().includes(q) || String(i.id).includes(q);
       return matchesStatus && matchesQuery;
     });
-  }, [incidents, searchQuery, statusFilter]);
+  }, [incidents, searchQuery, statusFilter, reporterName]);
 
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-8rem)]">
@@ -71,8 +77,8 @@ export default function AllIncidentsFeed() {
               <button
                 key={incident.id}
                 type="button"
-                onClick={() => setSelected(incident)}
-                className={`w-full text-start p-3 border-b cursor-pointer border-slate-100 dark:border-slate-800/60 transition-colors ${selected?.id === incident.id ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"}`}
+                onClick={() => setSelectedId(incident.id)}
+                className={`w-full text-start p-3 border-b cursor-pointer border-slate-100 dark:border-slate-800/60 transition-colors ${selectedId === incident.id ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_BADGE[incident.category]}`}>{categoryLabel(tEnums, incident.category)}</span>
@@ -90,7 +96,7 @@ export default function AllIncidentsFeed() {
       </div>
 
       {selected ? (
-        <AdminIncidentDetailPanel incident={selected} onDeleted={() => setSelected(null)} />
+        <IncidentDetail key={selected.id} incident={selected} onDeleted={() => setSelectedId(null)} />
       ) : (
         <div className="flex-1 flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">{t("selectPrompt")}</div>
       )}

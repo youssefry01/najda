@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateUnit } from "@/hooks/units/useCreateUnit";
@@ -10,6 +11,7 @@ import type { ResponseUnit, UnitType } from "@/types/unit";
 
 
 export default function UnitFormModal({ unit, facilities, onClose }: { unit: ResponseUnit | null; facilities: Facility[]; onClose: () => void }) {
+  const tLabel = useTranslations("labels");
   const isEditing = unit !== null;
   const createUnit = useCreateUnit();
   const updateUnit = useUpdateUnit();
@@ -42,41 +44,41 @@ export default function UnitFormModal({ unit, facilities, onClose }: { unit: Res
     <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl shadow-xl max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{isEditing ? "Edit Unit" : "Add Unit"}</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{isEditing ? tLabel("editUnit") : tLabel("addUnit")}</h3>
           <button type="button" onClick={onClose} className="p-1.5 rounded-md cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Type</span>
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{tLabel("type")}</span>
             <select value={form.unitType} onChange={(e) => setForm((f) => ({ ...f, unitType: e.target.value as UnitType }))} className="px-3 py-2 cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-md text-sm">
-              <option value="AMBULANCE">Ambulance</option>
-              <option value="FIRE_TRUCK">Fire Truck</option>
-              <option value="POLICE_CAR">Police Car</option>
-              <option value="FIRST_RESPONDER">First Responder</option>
+              <option value="AMBULANCE">{tLabel("ambulance")}</option>
+              <option value="FIRE_TRUCK">{tLabel("fireTruck")}</option>
+              <option value="POLICE_CAR">{tLabel("policeCar")}</option>
+              <option value="FIRST_RESPONDER">{tLabel("firstResponder")}</option>
             </select>
           </label>
 
           {!isFirstResponder && (
             <>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Plate number</span>
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{tLabel("plateNumber")}</span>
                 <input value={form.plateNumber} onChange={(e) => setForm((f) => ({ ...f, plateNumber: e.target.value }))} required className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-md text-sm" />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Home station</span>
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{tLabel("homeStation")}</span>
                 <SearchableSelect
                   options={filteredFacilities.map((f) => ({ value: f.id, label: f.name, hint: f.facilityType.replace("_", " ") }))}
                   value={form.facilityId}
                   onChange={(v) => setForm((f) => ({ ...f, facilityId: v }))}
-                  placeholder="Search stations…"
+                  placeholder={tLabel("searchStations")}
                 />
               </label>
             </>
           )}
 
-          {mutation.isError && <p className="text-sm text-red-600 dark:text-red-400">{mutation.error instanceof Error ? mutation.error.message : "Couldn't save unit."}</p>}
+          {mutation.isError && <p className="text-sm text-red-600 dark:text-red-400">{mutation.error instanceof Error ? mutation.error.message : tLabel("saveUnitError")}</p>}
           <button type="submit" disabled={mutation.isPending} className="py-2.5 bg-blue-600 text-white text-sm font-medium rounded-md cursor-pointer hover:bg-blue-700 transition-colors disabled:opacity-50">
-            {mutation.isPending ? "Saving\u2026" : isEditing ? "Save changes" : "Create unit"}
+            {mutation.isPending ? tLabel("saving") : isEditing ? tLabel("saveChanges") : tLabel("createUnit")}
           </button>
         </form>
       </div>
