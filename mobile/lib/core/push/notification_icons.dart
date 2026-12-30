@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 IconData notificationIcon(String type) => switch (type) {
   'MISSION_OFFERED' || 'MISSION_CANCELLED' => Icons.assignment_outlined,
   'INCIDENT_NEW' || 'INCIDENT_CANCELLED_BY_CITIZEN' => Icons.crisis_alert,
+  'INCIDENT_UNATTENDED' ||
+  'INCIDENT_TAKEN_OVER' ||
   'MISSION_REJECTED' ||
   'MISSION_WITHDRAWN' => Icons.report_gmailerrorred_outlined,
   'INCIDENT_ACCEPTED' || 'INCIDENT_EN_ROUTE' => Icons.directions_car_outlined,

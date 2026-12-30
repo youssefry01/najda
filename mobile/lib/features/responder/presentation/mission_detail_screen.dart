@@ -18,6 +18,7 @@ import '../../../core/widgets/states.dart';
 import '../../incident/application/incident_providers.dart';
 import '../../incident/domain/incident.dart';
 import '../../incident/presentation/widgets/device_incident_card.dart';
+import '../../incident/presentation/widgets/phone_report_card.dart';
 import '../../incident/presentation/widgets/reported_for_badge.dart';
 import '../../incident/presentation/widgets/status_badges.dart';
 import '../../incident/presentation/evidence/incident_evidence_section.dart';
@@ -140,6 +141,9 @@ class _MissionDetailScreenState extends ConsumerState<MissionDetailScreen> {
             if (incident.device != null) ...[
               DeviceIncidentCard(device: incident.device!),
               const SizedBox(height: 16),
+            ] else if (incident.phoneReportTakenBy != null) ...[
+              PhoneReportCard(takenBy: incident.phoneReportTakenBy!),
+              const SizedBox(height: 12),
             ] else if (incident.reportedFor == ReportedFor.other) ...[
               ReportedForBadge(reportedFor: incident.reportedFor),
               const SizedBox(height: 16),
