@@ -2,6 +2,7 @@ package com.najda.backend.incident.service;
 
 import com.najda.backend.exceptions.InvalidLocationException;
 import com.najda.backend.geo.EgyptBoundary;
+import com.najda.backend.geo.GeoDistance;
 import com.najda.backend.incident.dto.SubmitIncidentRequest;
 import com.najda.backend.incident.model.LocationSource;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,8 +11,6 @@ import org.springframework.stereotype.Component;
 /** Where an incident may be reported from. The one place these rules live. */
 @Component
 public class IncidentLocationPolicy {
-
-    private static final double EARTH_RADIUS_METERS = 6_371_000;
 
     private final EgyptBoundary egyptBoundary;
     private final boolean allowManualPin;
@@ -42,7 +41,11 @@ public class IncidentLocationPolicy {
         if (request.locationSource() == null) {
             throw new InvalidLocationException("A location source is required");
         }
-        requireInEgypt(request.latitude(), request.longitude(), "The incident location");
+        if (request.locationSource() != LocationSource.GPS && request.locationSource() != LocationSource.MANUAL_PIN) {
+            // The other sources are set by the server; accepting one would skip the distance check below.
+            throw new InvalidLocationException("This location source is not allowed");
+        }
+        requireInEgypt(request.latitude(), request.longitude());
 
         if (request.locationSource() == LocationSource.MANUAL_PIN) {
             if (!allowManualPin) {
@@ -50,7 +53,7 @@ public class IncidentLocationPolicy {
             }
             requireInEgypt(request.deviceLatitude(), request.deviceLongitude(), "Your device location");
 
-            double distance = distanceMeters(
+            double distance = GeoDistance.meters(
                     request.latitude(), request.longitude(), request.deviceLatitude(), request.deviceLongitude());
             if (distance > manualPinMaxRadiusMeters) {
                 throw new InvalidLocationException(
@@ -59,15 +62,11 @@ public class IncidentLocationPolicy {
         }
     }
 
-    private void requireInEgypt(Double latitude, Double longitude, String subject) {
-        egyptBoundary.requireInside(latitude, longitude, subject);
+    public void requireInEgypt(Double latitude, Double longitude) {
+        requireInEgypt(latitude, longitude, "The incident location");
     }
 
-    private static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
-        double dLat = Math.toRadians(lat2 - lat1);
-        double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.pow(Math.sin(dLat / 2), 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(dLon / 2), 2);
-        return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
+    private void requireInEgypt(Double latitude, Double longitude, String subject) {
+        egyptBoundary.requireInside(latitude, longitude, subject);
     }
 }

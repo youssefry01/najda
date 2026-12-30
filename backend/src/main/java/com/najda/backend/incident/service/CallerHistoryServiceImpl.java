@@ -33,6 +33,9 @@ public class CallerHistoryServiceImpl implements CallerHistoryService {
 
     private static final long NO_EXCLUDED_INCIDENT = -1L;
 
+    private static final CallerHistoryResponse NO_HISTORY = new CallerHistoryResponse(
+            CANCELLATION_WINDOW_DAYS, 0, 0, 0, FALSE_REPORT_WINDOW_DAYS, 0, 0, CallerTrustPolicy.Tier.NONE.name());
+
     private final IncidentRepository incidentRepository;
     private final UserRepository userRepository;
     private final CallerTrustService callerTrustService;
@@ -48,7 +51,8 @@ public class CallerHistoryServiceImpl implements CallerHistoryService {
     public CallerHistoryResponse getForIncident(Long incidentId) {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
-        return historyFor(incident.getCitizen().getId(), incident.getId());
+        // A phone caller has no account, so nothing is known about their earlier reports.
+        return incident.getCitizen() == null ? NO_HISTORY : historyFor(incident.getCitizen().getId(), incident.getId());
     }
 
     @SuppressWarnings("null")

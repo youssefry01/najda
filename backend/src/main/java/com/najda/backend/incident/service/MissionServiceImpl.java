@@ -11,11 +11,15 @@ import com.najda.backend.incident.model.Mission;
 import com.najda.backend.user.model.User;
 import com.najda.backend.incident.model.MissionParticipant;
 import com.najda.backend.incident.model.MissionStatus;
+import com.najda.backend.incident.ownership.IncidentOwnership;
+import com.najda.backend.incident.timeline.IncidentEventType;
+import com.najda.backend.incident.timeline.IncidentTimeline;
 import com.najda.backend.incident.repository.IncidentRepository;
 import com.najda.backend.incident.repository.MissionParticipantRepository;
 import com.najda.backend.incident.repository.MissionRepository;
 import com.najda.backend.unit.model.RoleInShift;
 import com.najda.backend.unit.model.ShiftAssignment;
+import com.najda.backend.facility.model.Facility;
 import com.najda.backend.unit.model.ResponseUnit;
 import com.najda.backend.unit.model.UnitStatus;
 import com.najda.backend.unit.model.UnitType;
@@ -29,6 +33,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class MissionServiceImpl implements MissionService {
@@ -55,6 +60,9 @@ public class MissionServiceImpl implements MissionService {
 
     private final NotificationPublisher notificationPublisher;
     private final MissionCrewSync missionCrewSync;
+    private final IncidentLifecycle incidentLifecycle;
+    private final IncidentOwnership incidentOwnership;
+    private final IncidentTimeline timeline;
 
     public MissionServiceImpl(
             MissionRepository missionRepository,
@@ -65,7 +73,10 @@ public class MissionServiceImpl implements MissionService {
             UserRepository userRepository,
             MissionEventPublisher missionEventPublisher,
             NotificationPublisher notificationPublisher,
-            MissionCrewSync missionCrewSync) {
+            MissionCrewSync missionCrewSync,
+            IncidentLifecycle incidentLifecycle,
+            IncidentOwnership incidentOwnership,
+            IncidentTimeline timeline) {
         this.missionRepository = missionRepository;
         this.missionParticipantRepository = missionParticipantRepository;
         this.incidentRepository = incidentRepository;
@@ -75,6 +86,9 @@ public class MissionServiceImpl implements MissionService {
         this.missionEventPublisher = missionEventPublisher;
         this.notificationPublisher = notificationPublisher;
         this.missionCrewSync = missionCrewSync;
+        this.incidentLifecycle = incidentLifecycle;
+        this.incidentOwnership = incidentOwnership;
+        this.timeline = timeline;
     }
 
     @Override
@@ -85,6 +99,8 @@ public class MissionServiceImpl implements MissionService {
         if (TERMINAL_STATUSES.contains(incident.getStatus())) {
             throw new ConflictException("This incident is already " + incident.getStatus() + " -- units can no longer be assigned to it");
         }
+
+        incidentOwnership.requireOwner(incident, dispatcherId);
 
         ResponseUnit unit = responseUnitRepository.findByIdForUpdate(unitId)
                 .orElseThrow(() -> new ResourceNotFoundException("Unit not found"));
@@ -104,7 +120,7 @@ public class MissionServiceImpl implements MissionService {
         // A responder can report an emergency too. The unit they crew must never be sent to their own report:
         // they are the one who needs help, not the one who can give it.
         boolean reporterIsOnThisUnit = shiftAssignmentRepository.findByUnitIdAndEndTimeIsNull(unitId).stream()
-                .anyMatch(shift -> shift.getEmployee().getId().equals(incident.getCitizen().getId()));
+                .anyMatch(shift -> incident.isReportedBy(shift.getEmployee().getId()));
         if (reporterIsOnThisUnit) {
             throw new ConflictException(
                     "The person who reported this emergency is on this unit's crew -- assign a different unit");
@@ -135,8 +151,9 @@ public class MissionServiceImpl implements MissionService {
             incidentRepository.save(incident);
         }
 
+        record(mission, IncidentEventType.UNIT_ASSIGNED, mission.getAssignedBy());
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         notificationPublisher.missionOffered(mission);
         return response;
     }
@@ -161,12 +178,16 @@ public class MissionServiceImpl implements MissionService {
     private IncidentResponderResponse toResponderResponse(Mission mission) {
         ResponseUnit unit = mission.getUnit();
         boolean positionShared = !POSITION_HIDDEN_TYPES.contains(unit.getUnitType());
+        // A unit that has not reported a position yet is still at its station.
+        Facility station = unit.getFacility();
+        Double latitude = unit.getLatitude() == null && station != null ? station.getLatitude() : unit.getLatitude();
+        Double longitude = unit.getLongitude() == null && station != null ? station.getLongitude() : unit.getLongitude();
         return new IncidentResponderResponse(
                 mission.getId(),
                 unit.getUnitType(),
                 mission.getStatus(),
-                positionShared ? unit.getLatitude() : null,
-                positionShared ? unit.getLongitude() : null);
+                positionShared ? latitude : null,
+                positionShared ? longitude : null);
     }
 
     @SuppressWarnings("null")
@@ -193,13 +214,14 @@ public class MissionServiceImpl implements MissionService {
         // The crew can change between the offer and the acceptance: from here on the participants are the people
         // who actually took the mission, not whoever happened to be on the unit when it was offered.
         missionCrewSync.reconcileOnAccept(mission);
+        record(mission, IncidentEventType.UNIT_ACCEPTED, actor(actorId));
 
         ResponseUnit unit = mission.getUnit();
         unit.setStatus(UnitStatus.BUSY);
         responseUnitRepository.save(unit);
 
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         notificationPublisher.missionAccepted(mission);
         return response;
     }
@@ -219,8 +241,11 @@ public class MissionServiceImpl implements MissionService {
         unit.setStatus(UnitStatus.AVAILABLE);
         responseUnitRepository.save(unit);
 
+        incidentLifecycle.afterMissionStoodDown(mission);
+        record(mission, IncidentEventType.UNIT_REJECTED, actor(actorId));
+
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         notificationPublisher.missionRejected(mission, actorId);
         return response;
     }
@@ -236,6 +261,7 @@ public class MissionServiceImpl implements MissionService {
         }
 
         MissionResponse withdrawn = performCancel(mission);
+        record(mission, IncidentEventType.UNIT_WITHDREW, actor(actorId));
         notificationPublisher.missionWithdrawn(mission, actorId);
         return withdrawn;
     }
@@ -250,11 +276,14 @@ public class MissionServiceImpl implements MissionService {
         if (!isDispatcherOrAdmin) {
             throw new IllegalArgumentException("Only a dispatcher or admin can cancel a unit assignment");
         }
-        if (mission.getStatus() == MissionStatus.COMPLETED || mission.getStatus() == MissionStatus.CANCELLED || mission.getStatus() == MissionStatus.REJECTED) {
+        if (IncidentLifecycle.ENDED.contains(mission.getStatus())) {
             throw new ConflictException("This mission is already " + mission.getStatus());
         }
 
+        incidentOwnership.requireOwner(mission.getIncident(), callerId);
+
         MissionResponse cancelled = performCancel(mission);
+        record(mission, IncidentEventType.ASSIGNMENT_CANCELLED, caller);
         notificationPublisher.missionCancelled(mission);
         return cancelled;
     }
@@ -285,17 +314,10 @@ public class MissionServiceImpl implements MissionService {
         unit.setStatus(UnitStatus.AVAILABLE);
         responseUnitRepository.save(unit);
 
-        Incident incident = mission.getIncident();
-        boolean anyStillActive = missionRepository.findByIncidentId(incident.getId()).stream()
-                .anyMatch(m -> !m.getId().equals(mission.getId())
-                        && m.getStatus() != MissionStatus.COMPLETED && m.getStatus() != MissionStatus.CANCELLED && m.getStatus() != MissionStatus.REJECTED);
-        if (!anyStillActive && incident.getStatus() == IncidentStatus.ASSIGNED) {
-            incident.setStatus(IncidentStatus.DISPATCHER_REVIEW);
-            incidentRepository.save(incident);
-        }
+        incidentLifecycle.afterMissionStoodDown(mission);
 
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         return response;
     }
 
@@ -308,9 +330,10 @@ public class MissionServiceImpl implements MissionService {
 
         mission.setStatus(MissionStatus.EN_ROUTE);
         missionRepository.save(mission);
+        record(mission, IncidentEventType.UNIT_EN_ROUTE, actor(actorId));
 
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         notificationPublisher.missionEnRoute(mission);
         return response;
     }
@@ -325,9 +348,10 @@ public class MissionServiceImpl implements MissionService {
         mission.setStatus(MissionStatus.ARRIVED);
         mission.setArrivedAt(Instant.now());
         missionRepository.save(mission);
+        record(mission, IncidentEventType.UNIT_ARRIVED, actor(actorId));
 
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         notificationPublisher.missionArrived(mission);
         return response;
     }
@@ -352,14 +376,27 @@ public class MissionServiceImpl implements MissionService {
         unit.setStatus(UnitStatus.AVAILABLE);
         responseUnitRepository.save(unit);
 
-        closeOutIncidentIfAllMissionsDone(mission.getIncident());
+        record(mission, IncidentEventType.UNIT_FINISHED, actor(actorId));
+        incidentLifecycle.afterMissionCompleted(mission);
 
         MissionResponse response = toResponse(mission);
-        missionEventPublisher.publishMissionUpdated(response);
+        missionEventPublisher.notifyMissionChanged(response.incidentId());
         return response;
     }
 
     // ---------- shared helpers ----------
+
+    private void record(Mission mission, IncidentEventType type, User actor) {
+        ResponseUnit unit = mission.getUnit();
+        String name = unit.getPlateNumber() != null ? unit.getPlateNumber()
+                : unit.getOwner() != null ? unit.getOwner().getFullName() : "#" + unit.getId();
+        timeline.record(mission.getIncident(), type, actor,
+                Map.of("unit", name, "unitType", unit.getUnitType().name()));
+    }
+
+    private User actor(Long userId) {
+        return userRepository.getReferenceById(userId);
+    }
 
     private void requireIsLead(Long actorId, Mission mission) {
         ShiftAssignment leadShift = shiftAssignmentRepository
@@ -377,7 +414,7 @@ public class MissionServiceImpl implements MissionService {
 
         boolean isDispatcherOrAdmin = caller.getRole() != null && List.of("DISPATCHER", "ADMIN", "SUPER_ADMIN")
                 .contains(caller.getRole().getRoleName().toUpperCase());
-        if (isDispatcherOrAdmin || incident.getCitizen().getId().equals(callerId)) {
+        if (isDispatcherOrAdmin || incident.isReportedBy(callerId)) {
             return;
         }
 
@@ -390,18 +427,6 @@ public class MissionServiceImpl implements MissionService {
         if (mission.getStatus() != expected) {
             throw new ConflictException(
                     "Expected mission status " + expected + " but it is " + mission.getStatus());
-        }
-    }
-
-    private void closeOutIncidentIfAllMissionsDone(Incident incident) {
-        List<Mission> missions = missionRepository.findByIncidentId(incident.getId());
-        boolean allDone = missions.stream().allMatch(m ->
-                m.getStatus() == MissionStatus.COMPLETED || m.getStatus() == MissionStatus.CANCELLED || m.getStatus() == MissionStatus.REJECTED);
-
-        if (allDone) {
-            incident.setStatus(IncidentStatus.RESOLVED);
-            incidentRepository.save(incident);
-            notificationPublisher.incidentResolved(incident);
         }
     }
 

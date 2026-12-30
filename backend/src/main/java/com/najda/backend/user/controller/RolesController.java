@@ -35,7 +35,7 @@ public class RolesController {
         return roleService.getRoleById(roleId);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN') or #userId == principal.userId")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN') or #userId == principal.id")
     @GetMapping("/users/{userId}/role")
     public ResponseEntity<?> getUserRole(@PathVariable Long userId) {
         return roleService.getUserRole(userId);

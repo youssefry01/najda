@@ -36,6 +36,10 @@ public record IncidentResponse(
         com.najda.backend.incident.model.ReportedFor reportedFor,
         /** Set only for an incident raised by a registered device; null for one a citizen reported. */
         DeviceIncidentInfo device,
+        /** Set only for an incident a dispatcher took over the phone; `citizenId` is then null. */
+        PhoneReportInfo phoneReport,
+        /** The dispatcher handling it; null while it waits for one. */
+        IncidentOwnerInfo owner,
         /** The emergency model's triage (per-service levels, recommended unit types). Null until it has run. */
         AiTriageResponse aiTriage
 ) {}

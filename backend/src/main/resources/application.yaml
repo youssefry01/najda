@@ -39,9 +39,13 @@ najda:
     offline-after: 3m
     # Adds the exact reason to 401 responses. For firmware bring-up only; keep false in production.
     verbose-auth-errors: ${DEVICE_VERBOSE_AUTH_ERRORS:false}
-  facilities:
-    # Loads content/facilities.csv at startup, after the test facilities exist. Rows already stored are skipped.
-    enabled: ${FACILITY_SEED_ENABLED:true}
+  test-accounts:
+    # Demo accounts for every role (SystemUserInitializer). Set to false where real people use the system.
+    enabled: ${TEST_ACCOUNTS_ENABLED:true}
+  seed:
+    facilities:
+      # Loads content/facilities.csv at startup, after the test facilities exist. Rows already stored are skipped.
+      enabled: ${FACILITY_SEED_ENABLED:true}
   auth:
     otp:
       code-ttl: 10m

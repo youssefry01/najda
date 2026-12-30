@@ -2,6 +2,9 @@ package com.najda.backend.incident.service;
 
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.najda.backend.incident.ownership.IncidentOwnership;
+import com.najda.backend.incident.timeline.IncidentEventType;
+import com.najda.backend.incident.timeline.IncidentTimeline;
 import com.najda.backend.notification.service.NotificationPublisher;
 import com.najda.backend.exceptions.ConflictException;
 import com.najda.backend.incident.ai.IncidentAiEvents;
@@ -39,6 +42,7 @@ import com.najda.backend.audit.repository.AuditLogRepository;
 import com.najda.backend.incident.model.FalseReportType;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.data.domain.Sort;
@@ -65,6 +69,10 @@ public class IncidentServiceImpl implements IncidentService {
         IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS);
 
     private static final int MAX_CANCELLATION_DETAILS = 255;
+    private static final int MAX_INJURED = 999;
+
+    /** Far above what any client allows. Longer text is shortened, never refused: a report must always get through. */
+    private static final int MAX_MESSAGE = 5_000;
 
     private static final List<String> DISPATCH_ROLES = List.of("DISPATCHER", "ADMIN", "SUPER_ADMIN");
     private static final List<String> ADMIN_ROLES = List.of("ADMIN", "SUPER_ADMIN");
@@ -80,7 +88,11 @@ public class IncidentServiceImpl implements IncidentService {
     private final ReverseGeocodingService reverseGeocodingService;
     private final SupabaseStorageService supabaseStorageService;
     private final IncidentEventPublisher incidentEventPublisher;
+    private final IncidentMapper incidentMapper;
+    private final IncidentOwnership incidentOwnership;
+    private final IncidentTimeline timeline;
     private final MissionService missionService;
+    private final MissionEventPublisher missionEventPublisher;
     private final AuditLogRepository auditLogRepository;
     private final MedicalProfileService medicalProfileService;
     private final IncidentLocationPolicy locationPolicy;
@@ -100,7 +112,11 @@ public class IncidentServiceImpl implements IncidentService {
             ReverseGeocodingService reverseGeocodingService,
             SupabaseStorageService supabaseStorageService,
             IncidentEventPublisher incidentEventPublisher,
+            IncidentMapper incidentMapper,
+            IncidentOwnership incidentOwnership,
+            IncidentTimeline timeline,
             MissionService missionService,
+            MissionEventPublisher missionEventPublisher,
             AuditLogRepository auditLogRepository,
             IncidentLocationPolicy locationPolicy,
             MedicalProfileService medicalProfileService,
@@ -117,7 +133,11 @@ public class IncidentServiceImpl implements IncidentService {
         this.reverseGeocodingService = reverseGeocodingService;
         this.supabaseStorageService = supabaseStorageService;
         this.incidentEventPublisher = incidentEventPublisher;
+        this.incidentMapper = incidentMapper;
+        this.incidentOwnership = incidentOwnership;
+        this.timeline = timeline;
         this.missionService = missionService;
+        this.missionEventPublisher = missionEventPublisher;
         this.auditLogRepository = auditLogRepository;
         this.locationPolicy = locationPolicy;
         this.medicalProfileService = medicalProfileService;
@@ -128,7 +148,7 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public List<IncidentResponse> getAll() {
         return incidentRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream().map(this::toResponse).toList();
+                .stream().map(incidentMapper::toResponse).toList();
     }
 
     @Override
@@ -144,10 +164,13 @@ public class IncidentServiceImpl implements IncidentService {
             if (existing.isPresent()) {
                 log.info("Replayed submit for citizen {} (clientRequestId {}) -> incident {}",
                         citizenId, clientRequestId, existing.get().getId());
-                return toResponse(existing.get());
+                return incidentMapper.toResponse(existing.get());
             }
         }
 
+        if (request.category() == null) {
+            throw new IllegalArgumentException("Please choose the type of emergency");
+        }
         locationPolicy.validate(request);
 
         User citizen = userRepository.findById(citizenId)
@@ -171,7 +194,7 @@ public class IncidentServiceImpl implements IncidentService {
         incident.setLatitude(request.latitude());
         incident.setLongitude(request.longitude());
         incident.setLocationSource(request.locationSource());
-        incident.setInjuredCount(request.injuredCount() != null ? request.injuredCount() : 0);
+        incident.setInjuredCount(request.injuredCount() == null ? 0 : Math.clamp(request.injuredCount(), 0, MAX_INJURED));
         incident.setStatus(IncidentStatus.NEW);
         
         // Server-side rule, whatever the client sent: someone else's emergency NEVER carries the reporter's medical profile.
@@ -188,16 +211,18 @@ public class IncidentServiceImpl implements IncidentService {
             IncidentMedia textMessage = new IncidentMedia();
             textMessage.setIncident(incident);
             textMessage.setMediaType(MediaType.TEXT);
-            textMessage.setTextContent(request.textMessage());
+            textMessage.setTextContent(limited(request.textMessage()));
             incidentMediaRepository.save(textMessage);
         }
 
         // Handled only after this transaction commits, so the analysis always sees the saved message. Voice notes
         // and videos arrive later through IncidentMediaService and trigger their own re-analysis.
         events.publishEvent(new IncidentAiEvents.EvidenceChanged(incident.getId()));
+        timeline.record(incident, IncidentEventType.REPORTED, incident.getDeviceId() == null ? incident.getCitizen() : null,
+                Map.of("source", incident.getSource().name()));
 
-        IncidentResponse response = toResponse(incident);
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incident);
+        incidentEventPublisher.notifyIncidentsChanged();
         notificationPublisher.incidentSubmitted(incident);
         return response;
     }
@@ -209,7 +234,7 @@ public class IncidentServiceImpl implements IncidentService {
         Optional<Incident> open = incidentRepository.findByDeviceIdAndCategoryAndStatusIn(
                 command.deviceId(), command.category(), ACTIVE_STATUSES);
         if (open.isPresent()) {
-            return new DeviceSubmitResult(toResponse(open.get()), false);
+            return new DeviceSubmitResult(incidentMapper.toResponse(open.get()), false);
         }
 
         // Idempotent replay of the same device event (the client request id is the device event id).
@@ -218,7 +243,7 @@ public class IncidentServiceImpl implements IncidentService {
             Optional<Incident> replay = incidentRepository
                     .findByCitizenIdAndClientRequestId(command.responsibleUserId(), clientRequestId);
             if (replay.isPresent()) {
-                return new DeviceSubmitResult(toResponse(replay.get()), false);
+                return new DeviceSubmitResult(incidentMapper.toResponse(replay.get()), false);
             }
         }
 
@@ -265,9 +290,11 @@ public class IncidentServiceImpl implements IncidentService {
         }
 
         events.publishEvent(new IncidentAiEvents.EvidenceChanged(incident.getId()));
+        timeline.record(incident, IncidentEventType.REPORTED, incident.getDeviceId() == null ? incident.getCitizen() : null,
+                Map.of("source", incident.getSource().name()));
 
-        IncidentResponse response = toResponse(incident);
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incident);
+        incidentEventPublisher.notifyIncidentsChanged();
         notificationPublisher.incidentSubmitted(incident);
         return new DeviceSubmitResult(response, true);
     }
@@ -292,7 +319,11 @@ public class IncidentServiceImpl implements IncidentService {
         if (normalized == null) {
             return Optional.empty();
         }
-        return incidentRepository.findByCitizenIdAndClientRequestId(citizenId, normalized).map(this::toResponse);
+        return incidentRepository.findByCitizenIdAndClientRequestId(citizenId, normalized).map(incidentMapper::toResponse);
+    }
+
+    private static String limited(String message) {
+        return message.length() <= MAX_MESSAGE ? message : message.substring(0, MAX_MESSAGE);
     }
 
     private static String normalizeClientRequestId(String raw) {
@@ -312,19 +343,19 @@ public class IncidentServiceImpl implements IncidentService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
 
-        if (!incident.getCitizen().getId().equals(callerId)) {
+        if (!mayActAsReporter(callerId, incident)) {
             throw new IllegalArgumentException("Only the citizen who submitted this incident can edit it");
         }
         if (!ACTIVE_STATUSES.contains(incident.getStatus())) {
             throw new ConflictException("This incident is closed -- injured count can no longer be edited");
         }
-        if (injuredCount == null || injuredCount < 0) {
-            throw new IllegalArgumentException("Injured count must be 0 or greater");
+        if (injuredCount == null || injuredCount < 0 || injuredCount > MAX_INJURED) {
+            throw new IllegalArgumentException("Injured count must be between 0 and " + MAX_INJURED);
         }
 
         incident.setInjuredCount(injuredCount);
-        IncidentResponse response = toResponse(incidentRepository.save(incident));
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incidentRepository.save(incident));
+        incidentEventPublisher.notifyIncidentsChanged();
         return response;
     }
 
@@ -334,7 +365,7 @@ public class IncidentServiceImpl implements IncidentService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
 
-        if (!incident.getCitizen().getId().equals(citizenId)) {
+        if (!mayActAsReporter(citizenId, incident)) {
             throw new IllegalArgumentException("Only the citizen who submitted this incident can cancel it");
         }
         if (!ACTIVE_STATUSES.contains(incident.getStatus())) {
@@ -352,10 +383,12 @@ public class IncidentServiceImpl implements IncidentService {
             throw new IllegalArgumentException("Details must be " + MAX_CANCELLATION_DETAILS + " characters or fewer");
         }
 
-        boolean unitOnScene = missionRepository.findByIncidentId(incidentId).stream()
-                .anyMatch(m -> m.getStatus() == MissionStatus.ARRIVED || m.getStatus() == MissionStatus.COMPLETED);
-        if (unitOnScene) {
+        if (hasUnitOnScene(incidentId)) {
             throw new ConflictException("Cannot cancel -- a unit has already arrived on scene");
+        }
+
+        if (incident.getSource() == IncidentSource.PHONE_CALL) {
+            incidentOwnership.requireOwner(incident, citizenId);
         }
 
         // Stand down every unit that was offered or already heading out, and free it up again.
@@ -364,12 +397,13 @@ public class IncidentServiceImpl implements IncidentService {
         incident.setStatus(IncidentStatus.CANCELLED);
         incident.setCancellationCategory(category);
         incident.setCancellationReason(note);
-        incident.setCancelledBy(incident.getCitizen());
+        incident.setCancelledBy(userRepository.getReferenceById(citizenId));
+        timeline.record(incident, IncidentEventType.CANCELLED, incident.getCancelledBy(), Map.of("reason", category.name()));
         incident.setCancelledAt(Instant.now());
         incidentRepository.save(incident);
 
-        IncidentResponse response = toResponse(incident);
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incident);
+        incidentEventPublisher.notifyIncidentsChanged();
         notificationPublisher.incidentCancelledByCitizen(incident);
         return response;
     }
@@ -391,9 +425,10 @@ public class IncidentServiceImpl implements IncidentService {
             throw new IllegalArgumentException("Only a dispatcher or admin can mark the whole incident complete");
         }
 
+        incidentOwnership.requireOwner(incident, callerId);
+
         for (Mission mission : missionRepository.findByIncidentId(incidentId)) {
-            if (mission.getStatus() != MissionStatus.COMPLETED && mission.getStatus() != MissionStatus.CANCELLED
-                    && mission.getStatus() != MissionStatus.REJECTED) {
+            if (!IncidentLifecycle.ENDED.contains(mission.getStatus())) {
                 mission.setStatus(MissionStatus.COMPLETED);
                 mission.setCompletedAt(Instant.now());
                 missionRepository.save(mission);
@@ -405,8 +440,10 @@ public class IncidentServiceImpl implements IncidentService {
         }
 
         incident.setStatus(IncidentStatus.RESOLVED);
-        IncidentResponse response = toResponse(incidentRepository.save(incident));
-        incidentEventPublisher.publishIncidentUpdated(response);
+        timeline.record(incident, IncidentEventType.RESOLVED, caller);
+        IncidentResponse response = incidentMapper.toResponse(incidentRepository.save(incident));
+        missionEventPublisher.notifyMissionChanged(incidentId);
+        incidentEventPublisher.notifyIncidentsChanged();
         notificationPublisher.incidentResolved(incident);
         return response;
     }
@@ -414,19 +451,19 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public List<IncidentResponse> getQueue() {
         return incidentRepository.findByStatusInOrderByCreatedAtAsc(OPEN_STATUSES)
-                .stream().map(this::toResponse).toList();
+                .stream().map(incidentMapper::toResponse).toList();
     }
 
     @Override
     public List<IncidentResponse> getActive() {
         return incidentRepository.findByStatusInOrderByCreatedAtAsc(ACTIVE_STATUSES)
-                .stream().map(this::toResponse).toList();
+                .stream().map(incidentMapper::toResponse).toList();
     }
 
     @Override
     public List<IncidentResponse> getMine(Long citizenId) {
         return incidentRepository.findByCitizenIdOrderByCreatedAtDesc(citizenId)
-                .stream().map(this::toResponse).toList();
+                .stream().map(incidentMapper::toResponse).toList();
     }
 
     @Override
@@ -436,7 +473,7 @@ public class IncidentServiceImpl implements IncidentService {
 
         requireCanView(callerId, incident);
 
-        return toResponse(incident);
+        return incidentMapper.toResponse(incident);
     }
 
     @Override
@@ -448,6 +485,9 @@ public class IncidentServiceImpl implements IncidentService {
         if (!isDispatcherOrAdmin) {
             throw new IllegalArgumentException("Only a dispatcher or admin can mark an incident as a duplicate");
         }
+        if (canonicalIncidentId == null) {
+            throw new IllegalArgumentException("Please choose the original incident");
+        }
         if (incidentId.equals(canonicalIncidentId)) {
             throw new IllegalArgumentException("An incident cannot be marked a duplicate of itself");
         }
@@ -455,13 +495,30 @@ public class IncidentServiceImpl implements IncidentService {
         Incident incident = incidentRepository.findById(incidentId).orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
         Incident canonical = incidentRepository.findById(canonicalIncidentId).orElseThrow(() -> new ResourceNotFoundException("Canonical incident not found"));
 
+        if (!ACTIVE_STATUSES.contains(incident.getStatus())) {
+            throw new ConflictException("This incident is already closed");
+        }
+        if (canonical.getStatus() == IncidentStatus.CANCELLED) {
+            throw new ConflictException("Incident #" + canonicalIncidentId + " is cancelled -- choose the one that is being handled");
+        }
+        if (hasUnitOnScene(incidentId)) {
+            throw new ConflictException("A unit is already on scene -- complete this incident instead of closing it as a duplicate");
+        }
+
+        incidentOwnership.requireOwner(incident, callerId);
+
+        // Free every unit sent to the duplicate: the original incident has its own.
+        missionService.cancelOpenMissionsForIncident(incidentId);
+
         incident.setDuplicateOf(canonical);
         incident.setStatus(IncidentStatus.CANCELLED);
         incident.setCancellationReason("Duplicate of incident #" + canonicalIncidentId);
+        incident.setCancelledBy(caller);
         incident.setCancelledAt(Instant.now());
+        timeline.record(incident, IncidentEventType.MARKED_DUPLICATE, caller, Map.of("of", String.valueOf(canonicalIncidentId)));
 
-        IncidentResponse response = toResponse(incidentRepository.save(incident));
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incidentRepository.save(incident));
+        incidentEventPublisher.notifyIncidentsChanged();
         notificationPublisher.incidentClosedAsDuplicate(incident);
         return response;
     }
@@ -480,14 +537,15 @@ public class IncidentServiceImpl implements IncidentService {
             throw new ConflictException("This incident is already marked as a false report");
         }
 
+        incidentOwnership.requireOwner(incident, callerId);
+
         incident.setFalseReportType(type);
         incident.setFalseReportMarkedAt(Instant.now());
         incident.setFalseReportMarkedBy(caller);
 
         // Stand the response down only while it's still pointless to continue: a unit that has already
         // arrived finishes as normal, and a closed incident is just reclassified.
-        boolean unitOnScene = missionRepository.findByIncidentId(incidentId).stream()
-                .anyMatch(m -> m.getStatus() == MissionStatus.ARRIVED || m.getStatus() == MissionStatus.COMPLETED);
+        boolean unitOnScene = hasUnitOnScene(incidentId);
         final IncidentStatus statusBefore = incident.getStatus();
         if (ACTIVE_STATUSES.contains(incident.getStatus()) && !unitOnScene) {
             missionService.cancelOpenMissionsForIncident(incidentId);
@@ -496,12 +554,13 @@ public class IncidentServiceImpl implements IncidentService {
             incident.setCancelledAt(Instant.now());
         }
         incidentRepository.save(incident);
+        timeline.record(incident, IncidentEventType.MARKED_FALSE_REPORT, caller, Map.of("reason", type.name()));
 
-        writeAudit(caller.getId(), "INCIDENT_MARKED_FALSE_REPORT", incident.getCitizen().getId(),
+        writeAudit(caller.getId(), "INCIDENT_MARKED_FALSE_REPORT", citizenIdOf(incident),
                 "Incident #" + incidentId + " marked as " + type);
 
-        IncidentResponse response = toResponse(incident);
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incident);
+        incidentEventPublisher.notifyIncidentsChanged();
         if (statusBefore != IncidentStatus.CANCELLED && incident.getStatus() == IncidentStatus.CANCELLED) {
             notificationPublisher.incidentClosedAsFalseReport(incident);
         }
@@ -524,13 +583,33 @@ public class IncidentServiceImpl implements IncidentService {
         incident.setFalseReportMarkedAt(null);
         incident.setFalseReportMarkedBy(null);
         incidentRepository.save(incident);
+        timeline.record(incident, IncidentEventType.FALSE_REPORT_CLEARED, caller);
 
-        writeAudit(caller.getId(), "INCIDENT_FALSE_REPORT_CLEARED", incident.getCitizen().getId(),
+        writeAudit(caller.getId(), "INCIDENT_FALSE_REPORT_CLEARED", citizenIdOf(incident),
                 "Incident #" + incidentId + " no longer marked as " + previous);
 
-        IncidentResponse response = toResponse(incident);
-        incidentEventPublisher.publishIncidentUpdated(response);
+        IncidentResponse response = incidentMapper.toResponse(incident);
+        incidentEventPublisher.notifyIncidentsChanged();
         return response;
+    }
+
+    /** Whoever filed the report. For a phone report the caller has no account, so dispatch acts for them. */
+    private boolean mayActAsReporter(Long userId, Incident incident) {
+        if (incident.getSource() != IncidentSource.PHONE_CALL) {
+            return incident.isReportedBy(userId);
+        }
+        return userRepository.findById(userId)
+                .map(user -> user.getRole() != null && DISPATCH_ROLES.contains(user.getRole().getRoleName().toUpperCase()))
+                .orElse(false);
+    }
+
+    private static Long citizenIdOf(Incident incident) {
+        return incident.getCitizen() == null ? null : incident.getCitizen().getId();
+    }
+
+    private boolean hasUnitOnScene(Long incidentId) {
+        return missionRepository.findByIncidentId(incidentId).stream()
+                .anyMatch(m -> m.getStatus() == MissionStatus.ARRIVED || m.getStatus() == MissionStatus.COMPLETED);
     }
 
     private User requireAnyRole(Long userId, List<String> allowedRoles, String message) {
@@ -563,9 +642,11 @@ public class IncidentServiceImpl implements IncidentService {
         }
 
         Incident incident = incidentRepository.findById(incidentId).orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
+        incidentOwnership.requireOwner(incident, callerId);
         incident.setAiSuggestedDuplicateOf(null);
         incident.setAiDuplicateConfidence(null);
-        return toResponse(incidentRepository.save(incident));
+        incidentEventPublisher.notifyIncidentsChanged();
+        return incidentMapper.toResponse(incidentRepository.save(incident));
     }
 
     @Override
@@ -585,7 +666,8 @@ public class IncidentServiceImpl implements IncidentService {
 
         for (Mission mission : missionRepository.findByIncidentId(incidentId)) {
             ResponseUnit unit = mission.getUnit();
-            if (unit.getStatus() == UnitStatus.BUSY) {
+            // An ended mission no longer holds its unit, which may be busy with another incident by now.
+            if (!IncidentLifecycle.ENDED.contains(mission.getStatus()) && unit.getStatus() == UnitStatus.BUSY) {
                 unit.setStatus(UnitStatus.AVAILABLE);
                 responseUnitRepository.save(unit);
             }
@@ -595,6 +677,7 @@ public class IncidentServiceImpl implements IncidentService {
         chatMessageRepository.deleteByIncidentId(incidentId);
 
         incidentRepository.delete(incident);
+        missionEventPublisher.notifyMissionChanged(incidentId);
 
         // Remove the incident's evidence files from Supabase Storage -- but
         // only once the DB delete has actually committed, so a rollback
@@ -628,7 +711,7 @@ public class IncidentServiceImpl implements IncidentService {
         boolean isDispatcherOrAdmin = caller.getRole() != null && List.of("DISPATCHER", "ADMIN", "SUPER_ADMIN")
                 .contains(caller.getRole().getRoleName().toUpperCase());
 
-        if (isDispatcherOrAdmin || incident.getCitizen().getId().equals(callerId)) {
+        if (isDispatcherOrAdmin || incident.isReportedBy(callerId)) {
             return;
         }
 
@@ -638,27 +721,5 @@ public class IncidentServiceImpl implements IncidentService {
         if (!missionParticipantRepository.hasAccessToIncident(callerId, incident.getId())) {
             throw new IllegalArgumentException("You do not have access to this incident");
         }
-    }
-    
-    private IncidentResponse toResponse(Incident incident) {
-        List<IncidentMediaResponse> media = incidentMediaRepository.findByIncidentId(incident.getId())
-                .stream()
-                .map(m -> new IncidentMediaResponse(
-                        m.getId(), m.getMediaType(), m.getTextContent(),
-                        m.getUploadedAt(), m.getUpdatedAt(),
-                        m.getTranscript(), m.getTranscriptStatus(), m.getTranscriptLanguage(), m.getTranscriptAr()))
-                .toList();
-
-        return new IncidentResponse(
-                incident.getId(), incident.getCitizen().getId(),
-                incident.getCitizen().getFirstName() + " " + incident.getCitizen().getLastName(),
-                incident.getCategory(), incident.getLatitude(), incident.getLongitude(),
-                incident.getLocationSource(), incident.getSource(),incident.getAddress(), incident.getInjuredCount(), incident.getStatus(), incident.getAiPriority(),
-                incident.getAiConfidence(), incident.getAiSuggestedDuplicateOf() == null ? null : incident.getAiSuggestedDuplicateOf().getId(), 
-                incident.getAiDuplicateConfidence(), media, incident.getCreatedAt(),
-                incident.getCancellationCategory(), incident.getCancellationReason(), incident.getCancelledAt(),
-                incident.getFalseReportType(), incident.getFalseReportMarkedAt(), incident.getReportedFor(),
-                DeviceIncidentInfo.of(incident),
-                AiTriageResponse.from(incident.getAiTriage(), incident.getAiTriageAt()));
     }
 }

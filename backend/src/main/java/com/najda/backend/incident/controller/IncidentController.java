@@ -11,6 +11,7 @@ import com.najda.backend.user.model.User;
 import com.najda.backend.incident.dto.MarkFalseReportRequest;
 import com.najda.backend.legal.web.RequiresLegalConsent;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,7 +39,13 @@ public class IncidentController {
     public ResponseEntity<?> submit(
             @AuthenticationPrincipal User citizen, @RequestBody SubmitIncidentRequest request) {
         kycService.requireMayReport(citizen);   // 403 KYC_REQUIRED unless verified (when KYC_REQUIRED=true)
-        return ResponseEntity.status(201).body(incidentService.submit(citizen.getId(), request));
+        try {
+            return ResponseEntity.status(201).body(incidentService.submit(citizen.getId(), request));
+        } catch (DataIntegrityViolationException raced) {
+            // Two copies of the same report arrived together and the database kept the other one: answer with that.
+            return ResponseEntity.status(201).body(
+                    incidentService.findByClientRequestId(citizen.getId(), request.clientRequestId()).orElseThrow(() -> raced));
+        }
     }
 
     @PatchMapping("/{incidentId}/injured-count")

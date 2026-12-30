@@ -201,7 +201,7 @@ public class ResponseUnitServiceImpl implements ResponseUnitService {
     /** Nudges whoever is watching each incident this unit is currently working. */
     private void notifyIncidentsTrackingUnit(ResponseUnit unit) {
         missionRepository.findByUnitIdAndStatusIn(unit.getId(), MissionStatus.FIELD_ACTIVE)
-                .forEach(mission -> missionEventPublisher.publishRespondersChanged(mission.getIncident().getId()));
+                .forEach(mission -> missionEventPublisher.notifyRespondersChanged(mission.getIncident().getId()));
     }
 
     private static final java.util.Set<MissionStatus> ACTIVE_MISSION_STATUSES =

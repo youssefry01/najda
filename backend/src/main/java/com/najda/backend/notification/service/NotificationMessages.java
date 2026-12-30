@@ -63,6 +63,12 @@ public final class NotificationMessages {
             case MISSION_WITHDRAWN -> ar
                     ? new Text("انسحبت وحدة من مهمة", unit + " انسحبت من البلاغ رقم " + id + ". أعد التعيين إذا لزم.")
                     : new Text("A unit withdrew from a mission", unit + " withdrew from report #" + id + ". Reassign if needed.");
+            case INCIDENT_UNATTENDED -> ar
+                    ? new Text("البلاغ رقم " + id + " بلا مُرسِل", "انقطع اتصال " + sender + ". يجب أن يتولى مُرسِل آخر هذا البلاغ الآن.")
+                    : new Text("Report #" + id + " has no dispatcher", sender + " went offline. Someone else must take it now.");
+            case INCIDENT_TAKEN_OVER -> ar
+                    ? new Text("تم تولي البلاغ رقم " + id, "يتولى " + sender + " هذا البلاغ الآن بدلًا منك.")
+                    : new Text("Report #" + id + " was taken over", sender + " is now handling this report instead of you.");
             case APPLICATION_SUBMITTED -> ar
                     ? new Text("طلب مستجيب جديد", sender + " تقدّم بطلب ليصبح مستجيبًا.")
                     : new Text("New responder application", sender + " applied to become a responder.");

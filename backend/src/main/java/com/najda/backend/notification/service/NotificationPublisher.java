@@ -38,10 +38,13 @@ public class NotificationPublisher {
 
     /** A new report: dispatch needs to see it right away. */
     public void incidentSubmitted(Incident incident) {
-        send(recipients.dispatchers(), null, NotificationType.INCIDENT_NEW, incidentParams(incident), incident, null);
+        // Whoever just typed a phone report in does not need to be told about it.
+        Long takenBy = incident.getReportedBy() == null ? null : incident.getReportedBy().getId();
+        send(recipients.dispatchers(), takenBy, NotificationType.INCIDENT_NEW, incidentParams(incident), incident, null);
     }
 
     public void incidentCancelledByCitizen(Incident incident) {
+        if (incident.getCitizen() == null) return;   // closed by dispatch itself; the crews are told by their missions
         Set<Long> audience = new LinkedHashSet<>(recipients.dispatchers());
         audience.addAll(recipients.liveCrew(incident.getId()));
         send(audience, incident.getCitizen().getId(), NotificationType.INCIDENT_CANCELLED_BY_CITIZEN,
@@ -49,18 +52,37 @@ public class NotificationPublisher {
     }
 
     public void incidentResolved(Incident incident) {
-        send(List.of(incident.getCitizen().getId()), null, NotificationType.INCIDENT_RESOLVED,
+        send(citizenOf(incident), null, NotificationType.INCIDENT_RESOLVED,
                 incidentParams(incident), incident, null);
     }
 
     public void incidentClosedAsFalseReport(Incident incident) {
-        send(List.of(incident.getCitizen().getId()), null, NotificationType.INCIDENT_CLOSED_FALSE_REPORT,
+        send(citizenOf(incident), null, NotificationType.INCIDENT_CLOSED_FALSE_REPORT,
                 incidentParams(incident), incident, null);
     }
 
     public void incidentClosedAsDuplicate(Incident incident) {
-        send(List.of(incident.getCitizen().getId()), null, NotificationType.INCIDENT_CLOSED_DUPLICATE,
+        send(citizenOf(incident), null, NotificationType.INCIDENT_CLOSED_DUPLICATE,
                 incidentParams(incident), incident, null);
+    }
+
+    /** The dispatcher handling it went offline: every other dispatcher, and the admins, must hear it. */
+    public void incidentUnattended(Incident incident, User previousOwner) {
+        Set<Long> audience = new LinkedHashSet<>(recipients.dispatchers());
+        audience.addAll(recipients.admins());
+        send(audience, null, NotificationType.INCIDENT_UNATTENDED, withSender(incident, previousOwner), incident, null);
+    }
+
+    /** Tells the dispatcher who was handling it that a colleague now does. */
+    public void incidentTakenOver(Incident incident, User previousOwner, User newOwner) {
+        send(List.of(previousOwner.getId()), null, NotificationType.INCIDENT_TAKEN_OVER,
+                withSender(incident, newOwner), incident, null);
+    }
+
+    private static Map<String, String> withSender(Incident incident, User sender) {
+        Map<String, String> params = incidentParams(incident);
+        params.put("sender", sender.getFullName());
+        return params;
     }
 
     // ---- missions --------------------------------------------------------------
@@ -107,13 +129,16 @@ public class NotificationPublisher {
      * never put in the notification: a lock screen is not the place for it.
      */
     public void chatMessage(Incident incident, User sender) {
-        Long citizenId = incident.getCitizen().getId();
         Set<Long> audience = new LinkedHashSet<>();
-        if (sender.getId().equals(citizenId)) {
+        if (incident.isReportedBy(sender.getId())) {
             audience.addAll(recipients.liveCrew(incident.getId()));
             audience.addAll(recipients.dispatchers());
+        } else if (incident.getCitizen() != null) {
+            audience.add(incident.getCitizen().getId());
         } else {
-            audience.add(citizenId);
+            // A phone report has no citizen in the chat: crews and dispatch talk to each other.
+            audience.addAll(recipients.liveCrew(incident.getId()));
+            audience.addAll(recipients.dispatchers());
         }
 
         Map<String, String> params = incidentParams(incident);
@@ -196,7 +221,12 @@ public class NotificationPublisher {
 
     private void toCitizen(Mission mission, NotificationType type) {
         Incident incident = mission.getIncident();
-        send(List.of(incident.getCitizen().getId()), null, type, missionParams(mission), incident, mission);
+        send(citizenOf(incident), null, type, missionParams(mission), incident, mission);
+    }
+
+    /** The citizen to tell, or nobody for a phone report. */
+    private static List<Long> citizenOf(Incident incident) {
+        return incident.getCitizen() == null ? List.of() : List.of(incident.getCitizen().getId());
     }
 
     private static Map<String, String> incidentParams(Incident incident) {

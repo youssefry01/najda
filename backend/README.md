@@ -8,7 +8,8 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 - **PostgreSQL** — the single source of truth for everything except the auth credential itself
 - **Firebase Admin SDK** — verifies ID tokens, creates and manages account credentials (employee accounts, and citizen accounts after email verification), reads live provider/verification state when needed, and backs the admin-facing Firebase↔database reconciliation tooling. The same service account sends **push notifications through Firebase Cloud Messaging** (free on the Spark plan — no Cloud Functions or paid plan involved)
 - **Supabase Storage** — private bucket, accessed exclusively through short-lived signed URLs the backend mints on demand
-- **OpenRouter** — free-tier LLM access for incident priority classification and duplicate-incident suggestion
+- **AI service** (`ai/`) — emergency triage of a report's text; advisory, and optional at run time
+- **OpenRouter** — free-tier LLM access for incident priority classification, duplicate-incident suggestion and media transcription
 - **Brevo** — transactional email over its HTTPS API (registration verification codes), behind an `EmailSender` interface so swapping providers means writing one adapter class
 - **OpenStreetMap ecosystem** — Overpass API (facility seeding), Nominatim (reverse geocoding, rate-limit aware), OSRM (driving-route polylines for the live map)
 
@@ -17,7 +18,7 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 - **Facility** — one entity, one `facilityType` (`HOSPITAL` / `AMBULANCE_STATION` / `FIRE_STATION` / `POLICE_STATION`), with a `registered` flag set automatically the moment real staff or a unit gets linked to it.
 - **ResponseUnit** — a vehicle (a unit that has mission history is *retired*, never erased: `archived_at`; see **Facility managers**) (or, for `FIRST_RESPONDER`, a person's personal unit, linked to its one owner through the unique `owner_user_id`). Ambulance and first-responder units may operate without a fixed facility; every other type requires one.
 - **ShiftAssignment** — the record that a specific employee is on duty for a specific unit, as `LEAD` or `CREW`. A unit has no operational status without one. Every mission-action authorization check ultimately traces back to "is this caller the unit's active LEAD."
-- **Incident → Mission → HospitalTransfer** — an incident can carry multiple concurrent missions (one per responding unit), each recording the dispatcher who assigned it (`assignedBy`); an `AMBULANCE` mission's terminal step is a `HospitalTransfer`, which carries its own state (`SELECTED` → `EN_ROUTE` → `ARRIVED`) and, while active, a running vitals log. An incident also carries a `source` (citizen app vs. a paired device — the latter modeled, not yet wired to a real integration). An incident can end **cancelled by its citizen** (a required reason category, plus text for "Other") or be **marked a false report** by dispatch (a type, who, when) — both are recorded on the incident itself. An incident also records whether its reporter allowed responders to see their medical profile (`shareMedicalProfile`) — see **Medical profile access** below — and, when the client sent one, a `clientRequestId` that makes submitting it idempotent (see **Idempotent incident submission**).
+- **Incident → Mission → HospitalTransfer** — an incident can carry multiple concurrent missions (one per responding unit), each recording the dispatcher who assigned it (`assignedBy`); an `AMBULANCE` mission's terminal step is a `HospitalTransfer`, which carries its own state (`SELECTED` → `EN_ROUTE` → `ARRIVED`) and, while active, a running vitals log. An incident also carries a `source`: the citizen app, a phone call written down by a dispatcher (no citizen account; the caller's name and number are encrypted on the incident), or a paired device. An incident can end **cancelled by its citizen** (a required reason category, plus text for "Other") or be **marked a false report** by dispatch (a type, who, when) — both are recorded on the incident itself. An incident also records whether its reporter allowed responders to see their medical profile (`shareMedicalProfile`) — see **Medical profile access** below — and, when the client sent one, a `clientRequestId` that makes submitting it idempotent (see **Idempotent incident submission**).
 - **FirstResponderApplication** — a citizen's application to become a `FIRST_RESPONDER`, submitted as one atomic request with its required supporting documents attached (not added afterward), reviewed by an admin.
 - **EmailVerification** — a short-lived record per email address going through registration: the hashed one-time code, attempt counter, resend cooldown, and — once verified — the hash of a one-time registration token. It's deleted in the same transaction that creates the account; expired rows are purged by a scheduled job.
 - **FACILITY_MANAGER** — a role (not a new entity) tied to exactly one facility. It may run that facility's units and staff and nothing else; see **Facility managers** below.
@@ -41,6 +42,8 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 | Facility manager | `/api/manager/**` | `FACILITY_MANAGER` only: `GET /me`, units (`GET/POST /units`, `PATCH /units/{id}`, `GET /units/{id}/delete-impact`, `DELETE /units/{id}`), staff (`GET/POST /staff`, `POST /staff/{id}/disable\|enable`). Every limit is enforced in `FacilityManagerService` |
 | Units | `/api/units` | CRUD, location reporting, reset-to-facility (unit LEAD or admin), status reconciliation. Responses include the owning user for `FIRST_RESPONDER` units |
 | Incidents | `/api/incidents` | Submission (with an optional shareMedicalProfile flag and an optional `clientRequestId` that makes a retry return the original incident; the location is validated: inside Egypt, and a manual pin only when enabled and near the device's GPS fix), queue/active views, history, injured-count edits, citizen cancellation (reason required), false-report marking (dispatcher+; clearing is admin-only), AI retry, duplicate marking/dismissal |
+| Phone reports | `/api/phone-reports` | Dispatcher+: file (`POST`) and correct (`PUT /{id}`) a report for someone who called, `GET /nearby` open incidents around a point, `GET /address-search` (Nominatim, Egypt only) |
+| Incident ownership | `/api/incidents/{id}/take`, `/take-over`, `/release`, `/timeline` | Who is handling an incident, and everything that happened to it. `PUT/DELETE /api/dispatchers/online` is the console's sign of life. See **Working as a team** |
 | Incident media | `/api/incident-media` | Signed upload flow, registration, signed download links, deletion. Evidence can be **added** while the incident is live (until resolved/cancelled); editing the original message and deleting evidence stay restricted to before assignment |
 | Incident responders | `/api/incidents/{id}/responders` | Citizen-safe view of the units working an incident: type, status and live position only — no names or plates. Police positions are withheld server-side |
 | Incident presence | `/api/incidents/{id}/presence` | Dispatcher heartbeat / leave / who else is viewing. Advisory only; in-memory, per instance |
@@ -56,7 +59,7 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 | Chat | `/api/incidents/{id}/chat` | Scoped to active participants for sending; readable by anyone who was ever a participant |
 | First-responder applications | `/api/first-responder-applications` | Atomic submission with required documents, admin review |
 | Support | `/api/support-messages` | Server-side rate limiting for the Support page |
-| WebSocket | `/ws` | STOMP endpoint with 10 s heartbeats both ways; `/topic/incidents`, `/topic/missions`, `/topic/units`, `/topic/hospital-transfers` (payload-free), per-transfer vitals topics, plus payload-free per-incident nudges at `/topic/incidents/{id}/responders` and `/topic/incidents/{id}/presence`, and a payload-free per-user nudge at `/topic/users/{id}/notifications` whenever a notification is created |
+| WebSocket | `/ws` | STOMP endpoint with 10 s heartbeats both ways. `CONNECT` needs the Firebase ID token in an `Authorization` header, clients cannot send, and `LiveTopicPolicy` decides who may listen to what. `/topic/incidents`, `/topic/missions`, `/topic/units`, `/topic/hospital-transfers` (payload-free), per-transfer vitals topics, plus payload-free per-incident nudges at `/topic/incidents/{id}/responders` and `/topic/incidents/{id}/presence`, and a payload-free per-user nudge at `/topic/users/{id}/notifications` whenever a notification is created |
 
 Every mutating endpoint enforces its real authorization in the service layer via `@PreAuthorize` and explicit ownership/role checks — never assume a client-side gate is the actual boundary. `/ws`, `/api/health` and `/api/status` are intentionally permitted at the Spring Security level; a STOMP handshake carries no Bearer token the way a normal REST call does.
 
@@ -117,12 +120,23 @@ Nobody is ever notified of their own action.
 
 ## Live updates
 
-Screens stay fresh through payload-free STOMP nudges: a client hears "something changed", then refetches over REST.
+Screens stay fresh through payload-free STOMP nudges: a client hears "something changed", then refetches over REST, where permissions are checked.
+
+* **Signed in.** `StompAccessInterceptor` verifies the token on `CONNECT`, refuses disabled accounts, refuses every `SEND`, and refuses any topic that is not listed in `LiveTopicPolicy` (wildcards included). A new topic must be added there.
+* **Never put data in a nudge.** Topics are shared by many roles; a payload would bypass the REST permission checks.
 
 * **Heartbeats.** The broker sends and expects a heartbeat every 10 s (`WebSocketConfig`, with a one-thread scheduler). Without them an idle connection that a proxy or host drops silently is never noticed and the screen stops updating until it is refreshed.
 * **After commit.** Every nudge goes through `AfterCommit.run(...)` (in the `*EventPublisher` classes), so it fires only once the change is committed. A nudge sent from inside a transaction can reach a browser before the data is saved, and the refetch then reads the OLD state.
 * **Everything that changes state publishes.** Incidents, missions, units (including shift start/join/leave/end and unit create/update/delete/retire), chat, and hospital transfers (select / en route / arrived: arriving also refreshes missions, units and incidents, because it completes the mission, frees the unit and can resolve the incident). When you add a state-changing service method, add its nudge in the same change.
 * Clients keep ONE shared connection, restore their subscriptions after a reconnect, and refetch after one (see the web and mobile READMEs).
+
+## Working as a team
+
+`incident/ownership` and `incident/timeline`.
+
+* **One owner.** `IncidentOwnership` guards every dispatcher action. Taking a free incident, filing a phone report, or acting on an unowned incident makes that dispatcher the owner; acting on a colleague's incident is refused with 409. `take-over` needs a reason and tells the previous owner. Admins follow the same rule.
+* **Going offline.** The console reports every 20 s; `DispatcherPresence` counts someone as offline after 75 s of silence. `AbandonedIncidentWatch` (every 15 s) then releases their incidents that still need a dispatcher and notifies the others.
+* **Timeline.** `IncidentTimeline` writes an append-only `incident_events` row in the same transaction as the change it describes.
 
 ## Caller-trust policy
 
@@ -184,6 +198,8 @@ The repository's root `docker-compose.yml` runs Postgres + backend + web (`docke
 
 ## Environment variables
 
+The main ones; `.env.example` lists them all, including identity verification, media AI and app releases.
+
 ```
 # Firebase Admin SDK — path to the service account JSON key (also used to send FCM push)
 FIREBASE_SERVICE_ACCOUNT_PATH=
@@ -222,6 +238,23 @@ INCIDENT_MANUAL_PIN_MAX_RADIUS_METERS=300  # how far a manual pin may be from th
 # Push notifications (both optional)
 PUSH_ENABLED=true                          # false: store notifications and nudge open apps, but send no FCM push
 WEB_BASE_URL=https://najda-web.vercel.app  # where a web-push notification sends the user when clicked (must be https for push links)
+
+# Browser origins allowed to call the API and /ws, comma-separated. Required in prod
+CORS_ALLOWED_ORIGINS=
+
+# Key every device secret is derived from, min 32 chars. Required in prod: openssl rand -base64 48
+DEVICE_KEY_MASTER=
+
+# AI service (ai/). Triage is off while the key is empty
+AI_URL=
+AI_API_KEY=
+
+# First Super Admin, created once from an existing Firebase account
+SUPER_ADMIN_FIREBASE_UID=
+SUPER_ADMIN_EMAIL=
+
+# Demo accounts, one per role. Set to false on any server with real users
+TEST_ACCOUNTS_ENABLED=true
 ```
 
 ## Running locally
@@ -237,17 +270,28 @@ docker compose up --build backend postgres     # or just `docker compose up --bu
 ```
 Requires a running Postgres instance and every variable above set in your environment.
 
+## Tests
+
+```bash
+./mvnw test
+```
+
+Needs no database, network or secrets. The one test that starts the application with your own settings only runs when `NAJDA_CONTEXT_TEST=true`. The full workflow against a real PostgreSQL is tested from `web/` (see its README).
+
 ## Schema management
 
 Managed through Flyway, versioned under `src/main/resources/db/migration/`. `V1__baseline.sql` captures the schema as it stood when migrations were introduced, generated directly from a real `pg_dump` rather than reconstructed by hand. Hibernate's `ddl-auto` is set to `validate` — it checks that the entity mappings match the real schema and fails loudly on any mismatch, but never silently alters anything again.
 
 Every schema change from here on is a new numbered file (`V2__...`, `V3__...`), applied automatically and identically across every environment the next time each one starts up.
 
+**Back up first.** Before deploying a new migration, run `scripts/backup-database.ps1 -Name live` (Windows; needs the PostgreSQL client tools). It asks for the connection string, saves a full copy outside the repository and checks that it can be read back.
+
 ## Seeding data
 
 - **Facilities** — from the admin Facilities tab, seed by type (Hospital / Fire / Police) directly from OpenStreetMap. Ambulance stations aren't reliably tagged on OSM and are added manually.
 - **Addresses** — if a seeded facility comes back with no address (a transient upstream geocoding failure), the same tab's "Fill missing addresses" action retries it. Both the seed and the backfill stop themselves cleanly the moment Nominatim rate-limits the request stream, rather than grinding through the remaining list at a rate that's already being rejected.
-- **Test accounts** — `SystemUserInitializer` bootstraps one account per role on startup, each backed by a real test facility, for exercising the full workflow without manually creating every role by hand.
+- **Test accounts** — `SystemUserInitializer` bootstraps one account per role on startup, each backed by a real test facility, for exercising the full workflow without manually creating every role by hand. Set `TEST_ACCOUNTS_ENABLED=false` on a server with real users: it stops creating them (existing ones must be disabled by hand).
+- **Facility list** — `content/facilities.csv` is loaded on startup; rows already stored are skipped (`FACILITY_SEED_ENABLED=false` turns it off).
 
 ## A few things worth knowing before extending this
 
@@ -257,13 +301,13 @@ Every schema change from here on is a new numbered file (`V2__...`, `V3__...`), 
 - **Deleting an incident is intentionally destructive and `SUPER_ADMIN`-only** — it cascades through missions, chat, and hospital-transfer records, and, once the database delete commits, removes the incident's `incidents/{id}/` folder from Supabase Storage (best-effort: a storage failure is logged, never surfaced). For anything short of genuine cleanup, prefer cancelling or marking a duplicate instead.
 - **The Firebase sync tool is for development convenience, not routine operation.** It exists because testing against one shared Firebase project from both a local machine and production can leave accounts on one side with no matching row on the other — it's not meant to run automatically or often.
 - **Email registration creates nothing until the email is verified.** `POST /api/auth/register/otp/send` emails a 6-digit code (HMAC-SHA256 hashed at rest, 10-minute TTL, 60-second resend cooldown, 5 attempts); `/otp/verify` returns a one-time token; `/citizen/password` requires that token, then creates the Firebase user (already email-verified) and the database row in one transaction — deleting the Firebase user again if the database write fails. TTLs and limits live under `najda.auth.otp.*` in `application.yaml`.
-- **Rate limiting and incident presence are in-memory, per instance.** `InMemoryRateLimiter` backs the registration endpoints, and `IncidentPresenceService` tracks which dispatchers have an incident open. In production `server.forward-headers-strategy: native` (set in `application-prod.yaml`) makes limits key on the real client IP instead of the proxy's. If the backend is ever scaled horizontally, move both to a shared store.
+- **Rate limiting and presence are in-memory, per instance.** `InMemoryRateLimiter` backs the registration endpoints, `IncidentPresenceService` tracks which dispatchers have an incident open, and `DispatcherPresence` who is online. The live topics also use the in-memory broker. In production `server.forward-headers-strategy: native` (set in `application-prod.yaml`) makes limits key on the real client IP instead of the proxy's. Run a single instance; scaling horizontally needs a shared store for all of these.
 - **Email delivery is required, not optional.** There is no log-only dev mode: the app refuses to start without `BREVO_API_KEY` and `MAIL_FROM_EMAIL`, and the sender must be verified in Brevo. Without an authenticated sending domain, some messages will land in spam — authenticate a domain in Brevo once you have one; no code change is needed.
 - **Keep `/api/health` shallow and put dependency checks in `/api/status`.** Monitors that restart or alert on a failing health check would otherwise report an outage every time the database blips. 
 - **`/api/status` depends on a short database connection timeout.** `spring.datasource.hikari.connection-timeout` is set to 5000 ms in `application.yaml`. Without it, HikariCP waits 30 seconds for a connection when Postgres is unreachable, so the status endpoint would hang instead of quickly reporting `database: DOWN`. Don't raise it much, and don't go below about 3 seconds or a database waking from sleep will cause false failures.
 - **Concurrency model.** Assigning a unit takes a pessimistic row lock on the unit (`findByIdForUpdate`) and re-checks it is `AVAILABLE`, so a unit can't be double-booked. Don't add `@Version` to `ResponseUnit` — GPS updates every 15 seconds would conflict with assignments. `Incident` and `Mission` use `@Version`; a lost update surfaces as HTTP 409 through `GlobalExceptionHandler`, and `assign-unit` retries once on a version conflict (two dispatchers assigning different units to a fresh incident both try to move it to `ASSIGNED`, which is harmless).
-- **Presence is advisory.** "Sara is also viewing" never blocks anything, expires 45 seconds after the last heartbeat (a `@Scheduled` job prunes stale entries, so `@EnableScheduling` must be on), and uses the REST calls for identity — a STOMP connection carries no token — with the WebSocket only sending an empty nudge.
-- **Citizens see a minimal view of responders.** The citizen map is fed by `/api/incidents/{id}/responders` and the per-incident topic only. Names, plates and mission details stay out of it, and `/topic/missions` (which carries full mission payloads) must never be consumed by a citizen-facing screen. `POSITION_HIDDEN_TYPES` in `MissionServiceImpl` lists the unit types whose position is never shared.
+- **Presence is advisory.** "Sara is also viewing" never blocks anything, expires 45 seconds after the last heartbeat (a `@Scheduled` job prunes stale entries, so `@EnableScheduling` must be on), and uses the REST calls for identity, with the WebSocket only sending an empty nudge.
+- **Citizens see a minimal view of responders.** The citizen map is fed by `/api/incidents/{id}/responders` and the per-incident topic only. Names, plates and mission details stay out of it. `POSITION_HIDDEN_TYPES` in `MissionServiceImpl` lists the unit types whose position is never shared.
 - **Caller flags are context, not verdicts, and nothing is penalised automatically.** Cancellation counts (30 days) and false-report marks (90 days) are shown to dispatchers and on an admin review list; thresholds are constants in `CallerHistoryServiceImpl`. A false-report mark is a dispatcher/admin decision (audit-logged, admin-reversible); suspending an account is a manual admin action. Never feed this data into AI priority, assignment, or rate limiting — a caller must never be blocked from asking for help by a rule.
 - **Citizen cancellation stands units down.** Allowed until a unit has arrived; it cancels every offered/accepted/en-route mission (via `MissionService.cancelOpenMissionsForIncident`) and frees the units. `MissionEventPublisher.publishMissionUpdated` also nudges the per-incident topic, so any new mission mutation should publish through it.
 - **Incident location rules live in one place.** `IncidentLocationPolicy` validates every submission: the coordinates must fall inside Egypt's outline (`geo/egypt-boundary.geojson`, loaded by `EgyptBoundary` and also served to the web client so both sides test the same polygon), and a `MANUAL_PIN` is accepted only when `INCIDENT_ALLOW_MANUAL_PIN` is on and the pin is within `INCIDENT_MANUAL_PIN_MAX_RADIUS_METERS` of the `deviceLatitude`/`deviceLongitude` sent with it. Violations return HTTP 422 (`InvalidLocationException`). The server can't prove a device's GPS is honest, so this stops mistakes and casual abuse, not a determined spoofer. The bundled outline is a simplified starter (exact on the straight borders, a few kilometres generous along the coast); replace the file with a Natural Earth or OSM extract for precision, with no code changes. Keep `/api/config/incident-location` returning plain maps and lists rather than a Jackson `JsonNode`, or the geometry can serialize as bean properties instead of GeoJSON.

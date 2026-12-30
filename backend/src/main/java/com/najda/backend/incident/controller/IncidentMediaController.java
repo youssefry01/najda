@@ -39,7 +39,7 @@ public class IncidentMediaController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(502).body(Map.of("error", "Could not reach storage provider: " + e.getMessage()));
+            return ResponseEntity.status(502).body(Map.of("error", "Could not reach storage provider"));
         }
     }
 
@@ -59,7 +59,7 @@ public class IncidentMediaController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", "Registration failed: " + e.getMessage()));
+            return ResponseEntity.status(500).body(Map.of("error", "The file could not be registered. Please try again."));
         }
     }
 
@@ -82,7 +82,10 @@ public class IncidentMediaController {
             @PathVariable Long mediaId,
             @RequestBody EditTextMessageRequest request) {
         try {
-            return ResponseEntity.ok(incidentMediaService.editTextMessage(user.getId(), mediaId, request.textContent()));
+            IncidentMedia saved = incidentMediaService.editTextMessage(user.getId(), mediaId, request.textContent());
+            return ResponseEntity.ok(new IncidentMediaResponse(
+                    saved.getId(), saved.getMediaType(), saved.getTextContent(), saved.getUploadedAt(), saved.getUpdatedAt(),
+                    null, null, null, null));
         } catch (ConflictException e) {
             return ResponseEntity.status(409).body(Map.of("error", e.getMessage()));
         } catch (ResourceNotFoundException e) {

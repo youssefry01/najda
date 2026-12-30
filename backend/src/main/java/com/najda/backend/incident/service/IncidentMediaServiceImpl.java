@@ -36,6 +36,8 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
             EnumSet.of(IncidentStatus.NEW, IncidentStatus.AI_PROCESSED, IncidentStatus.DISPATCHER_REVIEW,
                        IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS);
 
+    private static final int MAX_MESSAGE = 5_000;
+
     private final IncidentMediaRepository incidentMediaRepository;
     private final IncidentRepository incidentRepository;
     private final SupabaseStorageService supabaseStorageService;
@@ -69,7 +71,7 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
 
-        if (!incident.getCitizen().getId().equals(callerId)) {
+        if (!incident.isReportedBy(callerId)) {
             throw new IllegalArgumentException("Only the citizen who submitted this incident can attach evidence");
         }
 
@@ -97,8 +99,12 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
         Incident incident = incidentRepository.findById(request.incidentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
 
-        if (!incident.getCitizen().getId().equals(callerId)) {
+        if (!incident.isReportedBy(callerId)) {
             throw new IllegalArgumentException("Only the citizen who submitted this incident can attach evidence");
+        }
+        // The upload URL was issued for this incident's own folder: never link another incident's file.
+        if (!request.path().startsWith("incidents/" + incident.getId() + "/")) {
+            throw new IllegalArgumentException("This file was not uploaded for this incident");
         }
 
         // Idempotent by storage path: a client retrying after a lost response must not create a second row
@@ -152,7 +158,7 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
 
         Incident incident = media.getIncident();
 
-        if (!incident.getCitizen().getId().equals(callerId)) {
+        if (!incident.isReportedBy(callerId)) {
             throw new IllegalArgumentException("Only the citizen who submitted this incident can edit it");
         }
 
@@ -160,9 +166,14 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
             throw new ConflictException("This incident has already been assigned -- the original message can no longer be edited");
         }
 
-        media.setTextContent(newContent);
+        if (newContent == null || newContent.isBlank() || newContent.length() > MAX_MESSAGE) {
+            throw new IllegalArgumentException("The message must be between 1 and " + MAX_MESSAGE + " characters");
+        }
+
+        media.setTextContent(newContent.trim());
         IncidentMedia saved = incidentMediaRepository.save(media);
         events.publishEvent(new IncidentAiEvents.EvidenceChanged(incident.getId()));   // re-score the edited message
+        incidentEventPublisher.notifyIncidentsChanged();
         return saved;
     }
 
@@ -173,7 +184,7 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Media not found"));
 
         Incident incident = media.getIncident();
-        boolean isOwner = incident.getCitizen().getId().equals(callerId);
+        boolean isOwner = incident.isReportedBy(callerId);
         boolean isAdmin = !isOwner && isAdminUser(callerId);
 
         if (!isOwner && !isAdmin) {
@@ -191,6 +202,7 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
             supabaseStorageService.deleteObject(media.getStoragePath());
         }
         incidentMediaRepository.delete(media);
+        incidentEventPublisher.notifyIncidentsChanged();
     }
 
     private boolean isAdminUser(Long userId) {
@@ -214,7 +226,7 @@ public class IncidentMediaServiceImpl implements IncidentMediaService {
     }
 
     private void requireCanViewIncident(Long callerId, Incident incident) {
-        if (incident.getCitizen().getId().equals(callerId)) return;
+        if (incident.isReportedBy(callerId)) return;
 
         User caller = userRepository.findById(callerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

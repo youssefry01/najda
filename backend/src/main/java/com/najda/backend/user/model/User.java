@@ -130,6 +130,10 @@ public class User implements UserDetails {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
+
     // ---------- UserDetails contract ----------
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

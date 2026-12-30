@@ -13,5 +13,7 @@ public record HospitalTransferResponse(
         /** The destination hospital's position (null for a free-text destination). */
         Double hospitalLatitude, Double hospitalLongitude,
         /** OTHER = the reporter's medical profile never applies to this patient. */
-        ReportedFor reportedFor
+        ReportedFor reportedFor,
+        /** When the ambulance reached the hospital; null while it is on its way. */
+        java.time.Instant arrivedAt
 ) {}
