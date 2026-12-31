@@ -40,6 +40,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(HttpStatus.NOT_FOUND, "Resource not found.", ex.getMessage());
     }
 
+    /** The message is written for the person who acted, e.g. "Sara is handling this incident". */
+    @ExceptionHandler(ConflictException.class)
+    protected ResponseEntity<Object> handleConflict(ConflictException ex) {
+        return respond(HttpStatus.CONFLICT, ex.getMessage(), "CONFLICT");
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     protected ResponseEntity<Object> handleIllegalArgument(IllegalArgumentException ex) {
         return respond(HttpStatus.BAD_REQUEST, "Validation failed.", ex.getMessage());
@@ -173,8 +179,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<Object> handleAll(Exception ex, WebRequest request) {
+        // Logged in full; the caller only learns that it failed, never how the server is built.
         log.error("Unhandled exception", ex);
-        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.", ex.getMessage());
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
     }
 
     // ---------- Spring MVC overrides ----------

@@ -5,8 +5,8 @@ import 'stomp_hub.dart';
 /// Fetches immediately, then again whenever the backend publishes on any of
 /// [topics] -- the app's replacement for polling.
 ///
-/// Event bursts collapse into one refetch ([debounce]); a reconnect refetches
-/// to catch up on anything missed offline; and a slow [safetyNet] refetch keeps
+/// Event bursts collapse into one refetch ([debounce]); the hub asks for a
+/// refetch after a reconnect and every few seconds while the socket is blocked; and a slow [safetyNet] refetch keeps
 /// the data correct even if a push is lost. A failed fetch becomes an error
 /// event and the stream keeps going.
 Stream<T> liveStream<T>({
@@ -42,7 +42,7 @@ Stream<T> liveStream<T>({
       for (final topic in topics) {
         subscriptions.add(hub.topic(topic).listen((_) => schedule()));
       }
-      subscriptions.add(hub.reconnected.listen((_) => schedule()));
+      subscriptions.add(hub.catchUp.listen((_) => schedule()));
       safetyTimer = Timer.periodic(safetyNet, (_) => unawaited(load()));
     },
     onCancel: () async {

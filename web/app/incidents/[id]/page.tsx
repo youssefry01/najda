@@ -7,16 +7,19 @@ import { ArrowLeft } from "lucide-react";
 import AuthGuard from "@/components/Auth/AuthGuard";
 import Loading from "@/components/ui/Loading";
 import { useIncident } from "@/hooks/incidents/useIncident";
-import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel, relativeTime } from "@/lib/dispatch/format";
+import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel } from "@/lib/dispatch/format";
 import IncidentLocationMap from "@/components/Dispatch/IncidentLocationMap";
 import IncidentMediaGallery from "@/components/Shared/IncidentMediaGallery";
 import IncidentChatPanel from "@/components/Dispatch/IncidentChatPanel";
 import CancellationNotice from "@/components/Shared/CancellationNotice";
 import IncidentVitalsSection from "@/components/Shared/IncidentVitalsSection";
-import { reporterName } from "@/lib/incidents/reporter";
+import { useReporterName } from "@/hooks/incidents/useReporterName";
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
 
 function IncidentHistoryContent() {
   const { id } = useParams<{ id: string }>();
+  const reporterName = useReporterName();
+  const relativeTime = useRelativeTime();
   const t = useTranslations("enums");
   const tCommon = useTranslations("common");
   const tPage = useTranslations("incidentHistoryPage");

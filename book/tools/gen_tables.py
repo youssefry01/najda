@@ -115,13 +115,13 @@ for s, fn, cap in br_map:
     write('generated/%s.tex' % fn, table(t['h'], t['r'], [0.75, 6, 1.4], cap, 'tab:' + fn.replace('_', '-')))
 t = tabs['9.2'][0]; write('generated/tests_auto.tex', table(t['h'], t['r'], [1.5, 3.2, 2.9], 'Automated tests in the repository', 'tab:tests-auto'))
 t = tabs['9.3'][0]; write('generated/tests_scenarios.tex', table(t['h'], t['r'], [0.7, 3, 2.9, 1.3], 'Verification scenarios', 'tab:tests-scenarios'))
-t = tabs['10'][0]; write('generated/rtm.tex', table(t['h'], t['r'], [1.6, 1.2, 2.4, 2.4], 'Requirements traceability matrix', 'tab:rtm'))
+t = tabs['10'][0]; write('generated/rtm.tex', table(t['h'], t['r'], [1.5, 1.1, 2.1, 3.1], 'Requirements traceability matrix', 'tab:rtm'))
 t = tabs['12.1'][0]; write('generated/decisions.tex', table(t['h'], t['r'], [2.6, 5], 'Key design decisions and their rationale', 'tab:decisions'))
 t = tabs['12.2'][0]; write('generated/future_work.tex', table(t['h'], t['r'], [2.2, 5.4], 'Planned improvements', 'tab:future-work'))
 t = [v for k, v in tabs.items() if k.startswith('7.2')][0]
 write('generated/modules.tex', table(t[0]['h'], t[0]['r'], [1.6, 6], 'Backend feature modules and their responsibilities', 'tab:modules'))
 write('generated/jobs.tex', table(t[1]['h'], t[1]['r'], [2, 1.4, 4.2], 'Scheduled maintenance jobs', 'tab:jobs'))
-t = tabs['7.3'][0]; write('generated/ai_endpoints.tex', table(t['h'], t['r'], [2.2, 0.9, 4.5], 'Endpoints of the AI model service', 'tab:ai-endpoints'))
+t = tabs['7.3'][0]; write('generated/ai_endpoints.tex', table(t['h'], t['r'], [2.2, 0.9, 4.5], 'Endpoints of the AI service', 'tab:ai-endpoints'))
 t = tabs['7.5']; write('generated/deploy_units.tex', table(t[0]['h'], t[0]['r'], [1.4, 2.6, 3.6], 'Deployable units and their technology', 'tab:deploy-units'))
 write('generated/pipelines.tex', table(t[1]['h'], t[1]['r'], [1.6, 1.8, 4.2], 'Continuous-integration pipelines', 'tab:pipelines'))
 t = tabs['7.8'][0]; write('generated/incident_states.tex', table(t['h'], t['r'], [1.5, 3, 3.2], 'Incident statuses', 'tab:incident-states'))
@@ -156,19 +156,22 @@ for name, purpose, rows in dd:
 write('generated/data_dictionary.tex', '\n'.join(L))
 
 # ------------------------------------------------------------------ use-case appendix
-groups = [(1, 19, 'Account, Access and Identity'), (20, 28, 'Emergency Reporting'), (29, 37, 'Dispatch Operations'),
-          (38, 42, 'Field Response and Shift Management'), (43, 47, 'Hospital Coordination'),
-          (48, 57, 'Facility, Unit and Content Administration'), (58, 64, 'Notifications and General Services')]
+# (first, last, title, later additions): identifiers are stable, so new use cases continue the numbering
+groups = [(1, 19, 'Account, Access and Identity', ()), (20, 28, 'Emergency Reporting', (68,)),
+          (29, 37, 'Dispatch Operations', (65, 66, 67)), (38, 42, 'Field Response and Shift Management', ()),
+          (43, 47, 'Hospital Coordination', ()), (48, 57, 'Facility, Unit and Content Administration', (69,)),
+          (58, 64, 'Notifications and General Services', ())]
 def ucnum(u): return int(u['id'].split('-')[1])
 def enum(items):
     return r'\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]' + '\n' + \
         '\n'.join(r'\item ' + tex(i) for i in items) + '\n' + r'\end{enumerate}'
 U = []
-for lo, hi, title in groups:
+for lo, hi, title, added in groups:
+    U.append(r'\Needspace{16\baselineskip}')
     U.append(r'\section{%s}' % title)
-    for u in tabs['uc']:
-        if not lo <= ucnum(u) <= hi: continue
-        U.append(r'\Needspace{14\baselineskip}')
+    members = [u for u in tabs['uc'] if lo <= ucnum(u) <= hi or ucnum(u) in added]
+    for i, u in enumerate(members):
+        if i: U.append(r'\Needspace{14\baselineskip}')
         U.append(r'\ucheading{%s}{%s}' % (u['id'], tex(u['name'])))
         rows = [('Actor', u['actor']), ('Platform', u['platform']), ('Preconditions', u['pre']), ('Postconditions (success)', u['post'])]
         if u.get('fail'): rows.append(('Postconditions (failure)', u['fail']))

@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
 
 // Public — safe to ship to the browser. Firebase restricts what these keys
 // can do via API key restrictions + Firebase Security Rules, not secrecy.
@@ -14,3 +14,7 @@ const firebaseConfig: FirebaseOptions = {
 // Guard against re-initializing on Next.js Fast Refresh / multiple imports.
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(firebaseApp);
+
+// Only set by the end-to-end tests: sign-ins then go to a local, throwaway Firebase.
+const emulatorUrl = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL;
+if (emulatorUrl && !firebaseAuth.emulatorConfig) connectAuthEmulator(firebaseAuth, emulatorUrl, { disableWarnings: true });

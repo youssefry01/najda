@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Map, { Marker, Source, Layer } from "react-map-gl/maplibre";
+import Map, { Marker } from "react-map-gl/maplibre";
 import "@/lib/map/rtlText";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 import { Building2, Clock, MapPin } from "lucide-react";
-import { fetchDrivingRoute } from "@/lib/dispatch/osrm";
+import TripRoute from "@/components/Map/TripRoute";
+import { viewOf } from "@/lib/map/bounds";
 import { UnitIcon } from "@/lib/dispatch/unitIcons";
 import { useFacilities } from "@/hooks/facilities/useFacilities";
 import { useRouteEta } from "@/hooks/missions/useRouteEta";
@@ -34,22 +34,8 @@ export default function IncomingTransferMap({ transfer, hospitalId }: { transfer
   const to = hospital ? { latitude: hospital.latitude, longitude: hospital.longitude } : null;
   const eta = useRouteEta(from, to, transfer.unitType as never);
 
-  // The drawn route (the ETA hook only needs the time; the map needs the geometry).
-  const [route, setRoute] = useState<[number, number][] | null>(null);
-  useEffect(() => {
-    if (!from || !to) return;
-    let cancelled = false;
-    fetchDrivingRoute(from.longitude, from.latitude, to.longitude, to.latitude).then((result) => {
-      if (!cancelled) setRoute(result?.coordinates ?? null);
-    });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from?.latitude, from?.longitude, to?.latitude, to?.longitude]);
-
-  const line: [number, number][] | null = from && to ? (route ?? [[from.longitude, from.latitude], [to.longitude, to.latitude]]) : null;
-
-  const centerLon = to && from ? (to.longitude + from.longitude) / 2 : (to?.longitude ?? transfer.incidentLongitude);
-  const centerLat = to && from ? (to.latitude + from.latitude) / 2 : (to?.latitude ?? transfer.incidentLatitude);
+  const pickup = { latitude: transfer.incidentLatitude, longitude: transfer.incidentLongitude };
+  const shown = [from, to].filter((point) => point !== null);
 
   return (
     <div>
@@ -60,7 +46,7 @@ export default function IncomingTransferMap({ transfer, hospitalId }: { transfer
           </span>
         )}
         <div className="absolute inset-0 dark:invert dark:hue-rotate-180">
-          <Map initialViewState={{ longitude: centerLon, latitude: centerLat, zoom: from ? 11 : 13 }} mapStyle="https://tiles.openfreemap.org/styles/liberty">
+          <Map initialViewState={viewOf(shown.length > 0 ? shown : [pickup])} mapStyle="https://tiles.openfreemap.org/styles/liberty">
             <Marker longitude={transfer.incidentLongitude} latitude={transfer.incidentLatitude} anchor="bottom">
               <div className="dark:invert dark:hue-rotate-180" title={t("pickupLocation")}>
                 <div className="h-6 w-6 rounded-full bg-[#db313f] flex items-center justify-center shadow-md border-2 border-white"><MapPin size={11} className="text-white" /></div>
@@ -85,15 +71,7 @@ export default function IncomingTransferMap({ transfer, hospitalId }: { transfer
               </Marker>
             )}
 
-            {line && (
-              <Source id="incoming-route" type="geojson" data={{ type: "Feature", geometry: { type: "LineString", coordinates: line }, properties: {} }}>
-                <Layer
-                  id="incoming-route-layer"
-                  type="line"
-                  paint={{ "line-color": "#9333ea", "line-width": route ? 4 : 3, "line-opacity": route ? 0.85 : 0.6, ...(route ? {} : { "line-dasharray": [2, 2] }) }}
-                />
-              </Source>
-            )}
+            {from && to && <TripRoute id="incoming-route" trip={{ from, to }} color="#9333ea" />}
           </Map>
         </div>
       </div>

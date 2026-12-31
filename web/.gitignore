@@ -54,3 +54,7 @@ desktop.ini
 # -------------------------
 *.env
 secrets/
+
+# end-to-end tests
+/test-results/
+/playwright-report/

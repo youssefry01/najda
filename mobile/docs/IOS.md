@@ -30,7 +30,7 @@ carries Push, so it needs a paid account. Once you have one, add
 | Flavors | `local` / `qa` / `production` exist on iOS exactly like on Android: Xcode build configurations `Debug-local` ... `Release-production`, three schemes, one `ios/Flutter/flavors/<flavor>.xcconfig` each (bundle id, display name, entitlements). Added by `scripts/ios_setup_flavors.py` (idempotent) |
 | Bundle ids | `com.najda.mobile` / `.test` / `.local`, identical to Android. Was `com.example.najda` |
 | `Info.plist` | Permission texts (location, precise-location request, camera, microphone, photos, Face ID), `remote-notification`, Google and Firebase phone-auth redirect URL schemes, English + Arabic declared, `NSAllowsLocalNetworking` for LAN test backends |
-| `Podfile` | Added. Maps every flavor configuration; without it `pod install` fails once flavors exist. iOS 15 minimum (what Flutter's generated Swift package requires) |
+| Plugin packages | Swift Package Manager only, no `Podfile`: every plugin is a Swift package. iOS 15 minimum (what Flutter's generated package requires) |
 | `Runner.entitlements` | Push + keychain, production flavor only |
 | Firebase on iPhone | `app_config.dart` used the **web** app id on iOS, which breaks push and phone verification. It now takes `FIREBASE_IOS_APP_ID`, `iosBundleId` and `GOOGLE_IOS_CLIENT_ID` |
 | Google Sign-In | Passes the iOS client id (there is no `GoogleService-Info.plist`) |
@@ -71,7 +71,7 @@ python3 scripts/ios_preflight.py --strict production  # before a release: unfini
 
 Proves: the Xcode project parses and every reference resolves; each flavor has all nine configurations and its scheme;
 bundle ids agree between Dart, xcconfig and tests; every plugin that needs a permission text / background mode / URL
-scheme has one; entitlements, Podfile mapping, iOS minimum, ATS not disabled, icon has no alpha; env template matches
+scheme has one; entitlements, Swift packages, iOS minimum, ATS not disabled, icon has no alpha; env template matches
 the code. Does **not** prove: that it compiles, links or runs.
 
 ### Rung 1: real build on Apple's toolchain (CI, no Mac)
@@ -82,11 +82,11 @@ analyze + unit tests, `xcodebuild -list` sees the three schemes, `flutter build 
 (resolved `$(VARIABLES)`, bundle id, only the right env file bundled). A smoke job boots an iPhone Simulator, launches
 the app, fails on a crash report and keeps a screenshot.
 
-Proves: Swift, CocoaPods, Firebase, MapLibre etc. all build for iOS and the app starts. With the placeholder env files
+Proves: Swift, Firebase, MapLibre etc. all build for iOS and the app starts. With the placeholder env files
 CI uses, the app shows its *missing configuration* screen; that is the expected screenshot.
 
-**Pass:** the three jobs are green. **First run:** expect to fix one or two things (a `Podfile.lock` to commit, a
-plugin version); that is what this rung is for.
+**Pass:** the three jobs are green. **First run:** expect to fix one or two things (a plugin
+version, for example); that is what this rung is for.
 
 ### Rung 2: Simulator, functional pass (a Mac, free)
 
@@ -165,7 +165,7 @@ Checked before submitting, not before testing. See section 6.
 | Symptom | Likely cause |
 |---|---|
 | `flutter run` / `build` says no scheme for the flavor, or "does not define custom schemes" | `scripts/ios_setup_flavors.py` was not applied (preflight reports it) |
-| `pod install`: unknown build configuration | A `Podfile` without the flavor map (replaced by `flutter create`) |
+| `The sandbox is not in sync with the Podfile.lock` | A `Podfile` came back (for example from `flutter create`); delete it, and any `Pods` folder |
 | App starts, then `StateError: Unknown or missing flavor` | Built from the default **Runner** scheme; use `--flavor` |
 | Missing configuration screen naming `FIREBASE_IOS_APP_ID` / `GOOGLE_IOS_CLIENT_ID` | Env file lacks the iOS values (section 3) |
 | Google Sign-In returns to the app with an error / never returns | `GOOGLE_REVERSED_CLIENT_ID` is still `REPLACE_ME` (run `ios_sync_env.py`), or the client id belongs to another bundle id |

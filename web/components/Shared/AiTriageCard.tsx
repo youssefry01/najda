@@ -1,10 +1,11 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { RotateCw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { useRetryAiPriority } from "@/hooks/incidents/useRetryAiPriority";
-import { PRIORITY_BADGE, relativeTime } from "@/lib/dispatch/format";
+import { PRIORITY_BADGE } from "@/lib/dispatch/format";
 import type { AiTriage, Incident, TriageLevel } from "@/types/incident";
 import type { UnitType } from "@/types/unit";
 
@@ -62,6 +63,7 @@ export function RecommendedUnitChips({ types, onPick, active }: {
 
 /** Everything the emergency model said about one incident. */
 export function AiTriageDetails({ triage }: { triage: AiTriage }) {
+  const relativeTime = useRelativeTime();
   const t = useTranslations("aiTriage");
   return (
     <div className="flex flex-col gap-4">
@@ -197,6 +199,7 @@ export function AiTriageModal({ incident, canRetry, onClose }: { incident: Incid
  */
 export function AiPriorityBadge({ incident, canRetry }: { incident: Incident; canRetry: boolean }) {
   const t = useTranslations("aiTriage");
+  const tEnums = useTranslations("enums");
   const [open, setOpen] = useState(false);
   const pending = useTriagePending(incident);
   if (!incident.aiPriority) return null;
@@ -212,7 +215,7 @@ export function AiPriorityBadge({ incident, canRetry }: { incident: Incident; ca
       >
         {incident.aiTriage && <Sparkles className="h-3 w-3" />}
         {pending && <Sparkles className="h-3 w-3 animate-pulse opacity-60" />}
-        {incident.aiPriority}
+        {tEnums(`aiPriority.${incident.aiPriority}`)}
       </button>
       {open && <AiTriageModal incident={incident} canRetry={canRetry} onClose={() => setOpen(false)} />}
     </>

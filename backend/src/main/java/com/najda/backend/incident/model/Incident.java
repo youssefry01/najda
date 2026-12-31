@@ -21,8 +21,9 @@ public class Incident {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** The account the report was filed under. Null only for a phone report: the caller has no account. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "citizen_id", nullable = false)
+    @JoinColumn(name = "citizen_id")
     private User citizen;
 
     @Enumerated(EnumType.STRING)
@@ -88,10 +89,25 @@ public class Incident {
     @Column(name = "device_readings", columnDefinition = "TEXT", updatable = false)
     private String deviceReadings;
 
+    // ---- set only for incidents reported by phone (source = PHONE_CALL) ----------------------------------
+
+    /** The dispatcher who took the call. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reported_by_id", updatable = false)
+    private User reportedBy;
+
+    @Convert(converter = MessageContentConverter.class)
+    @Column(name = "caller_name", columnDefinition = "TEXT")
+    private String callerName;
+
+    @Convert(converter = MessageContentConverter.class)
+    @Column(name = "caller_phone", columnDefinition = "TEXT")
+    private String callerPhone;
+
     /**
      * Client-generated id that makes submission idempotent: a retry of the same
      * report returns the incident already created. Null for clients that do not
-     * send one. Unique per citizen.
+     * send one. Unique per citizen, or per dispatcher for a phone report.
      */
     @Column(name = "client_request_id", length = 64, updatable = false)
     private String clientRequestId;
@@ -159,6 +175,23 @@ public class Incident {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** The dispatcher handling this incident; null while it waits for someone to take it. See IncidentOwnership. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
+    @Column(name = "owned_since")
+    private Instant ownedSince;
+
     @Version
     private Long version;
+
+    /** Is this the account the report was filed under? False for everyone on a phone report. */
+    public boolean isReportedBy(Long userId) {
+        return citizen != null && citizen.getId().equals(userId);
+    }
+
+    public boolean isOwnedBy(Long userId) {
+        return owner != null && owner.getId().equals(userId);
+    }
 }

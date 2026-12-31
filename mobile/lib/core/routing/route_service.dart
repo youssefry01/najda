@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,7 +65,11 @@ Future<DrivingRoute?> _fetchRoute(String baseUrl, RouteQuery query) async {
   );
 }
 
-/// `null` only when every router failed: callers then show a straight line and say so.
+/// How soon a failed route is asked for again while something is still showing it.
+const routeRetryDelay = Duration(seconds: 15);
+
+/// `null` only when every router failed: callers then show a straight line and say so. It retries by itself for as
+/// long as it is watched, so a unit that is parked (and never changes position) still gets its route.
 final drivingRouteProvider = FutureProvider.autoDispose.family<DrivingRoute?, RouteQuery>((ref, query) async {
   for (final router in _routers) {
     try {
@@ -73,5 +79,7 @@ final drivingRouteProvider = FutureProvider.autoDispose.family<DrivingRoute?, Ro
       // try the next router
     }
   }
+  final retry = Timer(routeRetryDelay, ref.invalidateSelf);
+  ref.onDispose(retry.cancel);
   return null;
 });

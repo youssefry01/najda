@@ -6,6 +6,8 @@ import com.najda.backend.unit.service.RoleFacilityPolicy;
 import com.najda.backend.user.model.User;
 import com.najda.backend.user.model.Role;
 import com.najda.backend.user.repository.UserRepository;
+import com.najda.backend.audit.model.AuditLog;
+import com.najda.backend.audit.repository.AuditLogRepository;
 import com.najda.backend.user.repository.RoleRepository;
 import com.najda.backend.user.dto.RoleDTO;
 import org.springframework.http.ResponseEntity;
@@ -25,16 +27,18 @@ public class RoleServiceImpl implements RoleService {
     private final FirebaseClaimsService firebaseClaimsService;
     private final UserEventPublisher userEventPublisher;
     private final FacilityService facilityService;
+    private final AuditLogRepository auditLogRepository;
 
     @Value("${SUPER_ADMIN_EMAIL}")
     private String protectedAdminEmail;
 
-    public RoleServiceImpl(UserRepository userRepository, RoleRepository roleRepository, FirebaseClaimsService firebaseClaimsService, UserEventPublisher userEventPublisher, FacilityService facilityService) {
+    public RoleServiceImpl(UserRepository userRepository, RoleRepository roleRepository, FirebaseClaimsService firebaseClaimsService, UserEventPublisher userEventPublisher, FacilityService facilityService, AuditLogRepository auditLogRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.firebaseClaimsService = firebaseClaimsService;
         this.userEventPublisher = userEventPublisher;
         this.facilityService = facilityService;
+        this.auditLogRepository = auditLogRepository;
     }
 
     @Override
@@ -144,10 +148,12 @@ public class RoleServiceImpl implements RoleService {
             }
         }
 
+        String previousRole = targetUser.getRole() != null ? targetUser.getRole().getRoleName() : "none";
         Long previousFacilityId = targetUser.getFacility() != null ? targetUser.getFacility().getId() : null;
         targetUser.setRole(newRole);
         releaseFacilityIfNoLongerValid(targetUser, newRole);
         userRepository.save(targetUser);
+        auditRoleChange(currentUser, targetUser, previousRole);
         facilityService.refreshRegistered(previousFacilityId);
         firebaseClaimsService.syncRoleClaim(targetUser.getFirebaseUid(), newRole.getRoleName());
 
@@ -168,6 +174,15 @@ public class RoleServiceImpl implements RoleService {
         boolean stillValid = RoleFacilityPolicy.allowsFacility(roleName)
                 && RoleFacilityPolicy.expectedTypes(roleName).contains(facility.getFacilityType());
         if (!stillValid) user.setFacility(null);
+    }
+
+    private void auditRoleChange(User actor, User target, String previousRole) {
+        AuditLog entry = new AuditLog();
+        entry.setActorUserId(actor.getId());
+        entry.setAction("USER_ROLE_CHANGED");
+        entry.setTargetUserId(target.getId());
+        entry.setDetails("Role changed from " + previousRole + " to " + target.getRole().getRoleName());
+        auditLogRepository.save(entry);
     }
 
     private boolean hasRole(User user, String roleName) {

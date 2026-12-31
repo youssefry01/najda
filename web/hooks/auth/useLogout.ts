@@ -3,6 +3,8 @@ import { signOut } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase/client";
 import { useAuthStore } from "@/store/auth-store";
 import { unregisterThisDevice } from "@/lib/notifications/device";
+import { DISPATCH_ROLES } from "@/lib/auth/roles";
+import { reportDispatcherOffline } from "@/hooks/dispatch/useDispatcherPresence";
 
 export function useLogout() {
   const queryClient = useQueryClient();
@@ -12,6 +14,9 @@ export function useLogout() {
     // While the session is still valid: stop pushes for this user on this browser, so the next
     // person to sign in here never gets someone else's alerts. Best effort (offline is fine).
     await unregisterThisDevice({ dropToken: false }).catch(() => undefined);
+
+    const role = useAuthStore.getState().profile?.roleName ?? "";
+    if (DISPATCH_ROLES.includes(role)) await reportDispatcherOffline();
 
     const sessionCleared = await fetch("/api/session", { method: "DELETE" })
       .then((res) => res.ok)

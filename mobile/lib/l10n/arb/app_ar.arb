@@ -1256,5 +1256,8 @@
   "deviceReadingFlameDetected": "اللهب: تم رصده",
   "deviceReadingFlameNone": "اللهب: لا يوجد",
   "deviceReadingOther": "{name}: {value}",
-  "@deviceReadingOther": { "placeholders": { "name": { "type": "String" }, "value": { "type": "String" } } }
+  "@deviceReadingOther": { "placeholders": { "name": { "type": "String" }, "value": { "type": "String" } } },
+  "phoneReportBadge": "بلاغ هاتفي تلقاه {name}",
+  "@phoneReportBadge": { "placeholders": { "name": { "type": "String" } } },
+  "phoneReportNote": "المتصل ليس على التطبيق ولا يمكنه قراءة المحادثة. اسأل المُرسِل إذا احتجت إلى تفاصيل أكثر."
 }

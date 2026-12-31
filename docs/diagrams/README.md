@@ -1,9 +1,8 @@
 # Diagrams
 
 PNG renderings of every diagram used in
-[`../NAJDA_Software_Engineering_Documentation.pdf`](../NAJDA_Software_Engineering_Documentation.pdf). All files are
-generated; edit the sources in [`../uml_scripts/`](../uml_scripts/README.md) and re-render rather than changing the
-images by hand. The "Section" column gives the chapter of the PDF where each diagram appears.
+[`NAJDA Software Engineering Documentation.pdf`](../NAJDA%20Software%20Engineering%20Documentation.pdf). All files are
+generated from sources kept outside the repository, so re-render them rather than changing the images by hand. The "Section" column gives the chapter of the PDF where each diagram appears.
 
 ## Use-case diagrams
 
@@ -11,11 +10,11 @@ images by hand. The "Section" column gives the chapter of the PDF where each dia
 |---|---|---|
 | `uc_iam_a.png` | 6.1 | Registration, sign-in, profile, identity verification, medical profile (citizen self-service) |
 | `uc_iam_b.png` | 6.1 | Employee provisioning, user administration, responder applications |
-| `uc_report.png` | 6.2 | Emergency reporting, evidence, cancel, live tracking, chat, offline outbox |
-| `uc_dispatch.png` | 6.3 | Live queue, AI review, assignment, false reports, caller history |
+| `uc_report.png` | 6.2 | Emergency reporting, evidence, cancel, live tracking, chat, offline outbox, emergency devices |
+| `uc_dispatch.png` | 6.3 | Live queue, phone reports, incident owners, AI review, assignment, false reports, caller history |
 | `uc_field.png` | 6.4 | Shifts, missions, live unit location |
 | `uc_hospital.png` | 6.5 | Hospital selection, handoff, vitals, medical-profile access |
-| `uc_admin.png` | 6.6 | Facilities, units, facility-manager functions, guidance, legal documents |
+| `uc_admin.png` | 6.6 | Facilities, units, facility-manager functions, guidance, legal documents, emergency devices |
 | `uc_general.png` | 6.7 | Notifications, language and theme, status, support, app update, biometric lock |
 
 ## Architecture and deployment
@@ -32,7 +31,7 @@ images by hand. The "Section" column gives the chapter of the PDF where each dia
 | File | Section | Shows |
 |---|---|---|
 | `erd_identity.png` | 7.6.1 | Identity, medical profile, legal consent, notifications |
-| `erd_ops.png` | 7.6.1 | Facilities, units, incidents, missions, hospital transfers |
+| `erd_ops.png` | 7.6.1 | Facilities, units, incidents, missions, hospital transfers, emergency devices |
 
 ## Class diagrams
 

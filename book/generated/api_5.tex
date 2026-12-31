@@ -7,6 +7,9 @@
 \endhead
 \bottomrule\endlastfoot
 GET /\allowbreak{}api/\allowbreak{}facilities; GET /\allowbreak{}api/\allowbreak{}facilities/\allowbreak{}page & List; paged search & any\\
+GET/\allowbreak{}POST /\allowbreak{}api/\allowbreak{}admin/\allowbreak{}devices; GET/\allowbreak{}PATCH .../\allowbreak{}\{id\} & List, register, read and update devices & A, SA\\
+POST /\allowbreak{}api/\allowbreak{}admin/\allowbreak{}devices/\allowbreak{}\{id\}/\allowbreak{}activate, /\allowbreak{}disable, /\allowbreak{}enable, /\allowbreak{}retire, /\allowbreak{}rotate-key; PUT .../\allowbreak{}test-mode & Device state, key and test mode & A, SA\\
+POST /\allowbreak{}api/\allowbreak{}devices/\allowbreak{}\{deviceId\}/\allowbreak{}events, /\allowbreak{}heartbeat; GET .../\allowbreak{}status & Device events, health and incident status & device signature\\
 POST /\allowbreak{}api/\allowbreak{}facilities; PATCH /\allowbreak{}api/\allowbreak{}facilities/\allowbreak{}\{id\}; GET .../\allowbreak{}type-change-impact & Manage facilities & A, SA\\
 POST /\allowbreak{}api/\allowbreak{}facilities/\allowbreak{}backfill-addresses; POST /\allowbreak{}api/\allowbreak{}admin/\allowbreak{}facilities/\allowbreak{}seed-once & Address backfill; OSM import & A, SA\\
 GET /\allowbreak{}api/\allowbreak{}manager/\allowbreak{}me; GET/\allowbreak{}POST /\allowbreak{}api/\allowbreak{}manager/\allowbreak{}units; PATCH/\allowbreak{}DELETE .../\allowbreak{}units/\allowbreak{}\{id\}; GET .../\allowbreak{}units/\allowbreak{}\{id\}/\allowbreak{}delete-impact & Facility manager: units & FM\\

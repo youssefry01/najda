@@ -20,4 +20,7 @@
 \textbf{FR-REP-12} & The app presents bilingual first-aid and safety guidance cards for medical, police and fire situations, editable by administrators. & Should & Web, Mobile\\
 \textbf{FR-REP-13} & The mobile app queues a report that cannot be sent (no connection) in a local outbox with its request id, and sends it automatically when connectivity returns. & Should & Mobile\\
 \textbf{FR-REP-14} & The report address is resolved asynchronously by reverse geocoding and never delays the submission. & Should & Backend\\
+\textbf{FR-REP-15} & A registered emergency device can raise an emergency at its fixed location. Requests are signed, a repeated event creates nothing new, and a second alarm of the same category joins the open incident. & Must & Backend\\
+\textbf{FR-REP-16} & Tests, tamper and fault events from a device never create an incident; they are recorded, and the person responsible for the device and the administrators are alerted. & Must & Backend\\
+\textbf{FR-REP-17} & Speech in audio and video evidence is transcribed and photos are described automatically, so that dispatch can read them. A failure never affects the incident. & Should & Backend\\
 \end{longtable}}

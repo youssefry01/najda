@@ -1,10 +1,11 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useClearFalseReport } from "@/hooks/incidents/useClearFalseReport";
 import { useMarkFalseReport } from "@/hooks/incidents/useMarkFalseReport";
-import { falseReportTypeLabel, relativeTime } from "@/lib/dispatch/format";
+import { falseReportTypeLabel } from "@/lib/dispatch/format";
 import type { FalseReportType, Incident } from "@/types/incident";
 
 const TYPES: FalseReportType[] = ["PRANK_OR_HOAX", "SPAM_OR_TEST", "MALICIOUS"];
@@ -17,6 +18,7 @@ interface FalseReportSectionProps {
 }
 
 export default function FalseReportSection({ incident, canClear }: FalseReportSectionProps) {
+  const relativeTime = useRelativeTime();
   const t = useTranslations("falseReport");
   const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");

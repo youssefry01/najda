@@ -55,9 +55,10 @@ Run shifts, accept and work missions & & \yes & \yes & & & & & \\
 Hospital handoff and vitals (lead of an ambulance) & & & \yes & & & & & \\
 Incoming transfers and live vitals & & & & & \yes & & & \\
 Live queue, assign, cancel, false report & & & & \yes & & & \yes & \yes \\
+File a phone report; take or release an incident & & & & \yes & & & \yes & \yes \\
 View a patient's medical profile (with consent) & & \scriptsize on mission & \scriptsize ambulance & \yes & \scriptsize inbound & & & \\
 Manage own facility's units and staff & & & & & & \yes & & \\
-Users, roles, facilities, units, applications, guidance & & & & & & & \yes & \yes \\
+Users, roles, facilities, units, devices, applications, guidance & & & & & & & \yes & \yes \\
 Super-admin functions & & & & & & & & \yes \\
 \end{tabular}
 \end{table}
@@ -72,6 +73,7 @@ implemented.
 \input{generated/fr_iam}
 \subsection{Identity verification, legal consent and medical profile}
 \input{generated/fr_id}
+\Needspace{16\baselineskip}
 \subsection{Emergency reporting}
 \input{generated/fr_rep}
 \subsection{Dispatch operations}
@@ -108,9 +110,9 @@ section. They are listed by capability area.
 
 \section{Use Case Analysis}\label{sec:usecases}
 
-The system's behaviour is specified by 64 use cases in seven groups. This section presents the use-case diagram of
+The system's behaviour is specified by 69 use cases in seven groups. This section presents the use-case diagram of
 each group; the complete specification of every use case --- actor, platform, preconditions, postconditions, main
-flow and alternate flows --- is in Appendix~\ref{app:use-cases}. Three of the most important use cases are summarised
+flow and alternate flows --- is in Appendix~\ref{app:use-cases}. The most important use cases are summarised
 afterwards. In the diagrams, blue-shaded use cases are restricted to administrators, and actors marked
 \guillemotleft system\guillemotright{} are external systems.
 
@@ -125,12 +127,14 @@ Super Admin's reconciliation and override tools.
 \subsection{Emergency reporting}
 Reporting is the heart of the citizen's experience (\cref{fig:uc-report}). Submitting a report always includes a
 location check and a consent-and-identity gate; sending on behalf of someone else, sharing the medical profile,
-attaching evidence and queueing offline are optional extensions.
+attaching evidence and queueing offline are optional extensions. A registered emergency device can raise an
+emergency without a person using an app.
 \diagram{uc_report.png}{Use cases for emergency reporting.}{fig:uc-report}
 
 \subsection{Dispatch operations}
-Dispatchers (and the administrators, who inherit their capabilities) monitor the live queue, review the AI
-priority, resolve duplicates, assign and cancel units, and handle false reports (\cref{fig:uc-dispatch}).
+Dispatchers (and the administrators, who inherit their capabilities) file reports for callers, take responsibility
+for incidents, monitor the live queue, review the AI priority, resolve duplicates, assign and cancel units, and handle
+false reports (\cref{fig:uc-dispatch}).
 \diagram{uc_dispatch.png}{Use cases for dispatch operations.}{fig:uc-dispatch}
 
 \subsection{Field response and shift management}
@@ -145,7 +149,7 @@ medical profile (\cref{fig:uc-hospital}).
 \diagram{uc_hospital.png}{Use cases for hospital coordination.}{fig:uc-hospital}
 
 \subsection{Facility, unit and content administration}
-Administrators manage facilities and units and the content shown to users; facility managers run the units and staff
+Administrators manage facilities, units, emergency devices and the content shown to users; facility managers run the units and staff
 of their own facility; the Super Admin publishes the legal documents (\cref{fig:uc-admin}).
 \diagram{uc_admin.png}{Use cases for facility, unit and content administration.}{fig:uc-admin}
 
@@ -162,8 +166,13 @@ otherwise validates the location, checks that the citizen has no other active in
 decides medical-profile sharing, saves the incident and starts AI priority, duplicate detection and reverse
 geocoding asynchronously. After commit, dispatchers receive a live update and an urgent notification.
 
+\paragraph{UC-65 and UC-66: File a phone report and own an incident.} A dispatcher writes down the call while the console
+shows open incidents nearby, and becomes the owner of the new incident. Colleagues see the owner and follow live; one
+of them can take the incident over with a reason. If the owner's console goes silent, the incident returns to the queue
+and the others are alerted.
+
 \paragraph{UC-32 and UC-39: Assign a unit and work the mission.} The dispatcher selects an available unit. The
-server locks the unit, checks that it is available with an active lead and that the incident is open, and creates
+server checks that the dispatcher owns the incident, locks the unit, checks that it is available with an active lead and that the incident is open, and creates
 a mission in the \emph{offered} state. The unit's crew receive an urgent notification; the lead accepts, marks the
 unit en route and arrived, and completes the mission. Completing the last active mission resolves the incident.
 
@@ -241,7 +250,7 @@ them, and the automated tests and scenarios that verify them (\cref{chap:testing
 
 \section{Chapter Summary}
 
-This chapter defined \ProjectName{} through its ten roles, 97 functional requirements in nine capability groups,
-25 non-functional requirements, 56 user stories, 64 use cases and the business rules that keep the service safe.
+This chapter defined \ProjectName{} through its ten roles, 110 functional requirements in nine capability groups,
+28 non-functional requirements, 61 user stories, 69 use cases and the business rules that keep the service safe.
 The qualities that distinguish it --- fail-open abuse control, consent-based medical data, idempotent reporting and
 graceful degradation --- are stated as requirements here and realised in \cref{chap:design,chap:implementation}.

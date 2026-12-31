@@ -17,7 +17,10 @@ enum LocationSource implements WireEnum {
   manualPin('MANUAL_PIN'),
 
   /// A registered device's installed position. Only the server sets it; the app never sends it.
-  fixedInstallation('FIXED_INSTALLATION');
+  fixedInstallation('FIXED_INSTALLATION'),
+
+  /// Placed by a dispatcher during a phone call. Only the server sets it.
+  dispatcherPin('DISPATCHER_PIN');
 
   const LocationSource(this.wire);
   @override
@@ -97,11 +100,12 @@ class Incident {
     required this.media,
     this.reportedFor = ReportedFor.self,
     this.device,
+    this.phoneReportTakenBy,
   });
 
   factory Incident.fromJson(Map<String, dynamic> json) => Incident(
         id: json['id'] as int,
-        citizenId: json['citizenId'] as int,
+        citizenId: json['citizenId'] as int?,
         citizenName: json['citizenName'] as String? ?? '',
         category: enumFromWire(IncidentCategory.values, json['category']),
         latitude: (json['latitude'] as num).toDouble(),
@@ -124,6 +128,7 @@ class Incident {
         device: json['device'] is Map
             ? DeviceIncidentInfo.fromJson(Map<String, dynamic>.from(json['device'] as Map))
             : null,
+        phoneReportTakenBy: json['phoneReport'] is Map ? (json['phoneReport'] as Map)['takenBy'] as String? ?? '' : null,
         media: _parseMedia(json['media']),
       );
 
@@ -142,7 +147,8 @@ class Incident {
   }
 
   final int id;
-  final int citizenId;
+  /// Null for a phone report: the caller has no account.
+  final int? citizenId;
   final String citizenName;
   final IncidentCategory category;
   final double latitude;
@@ -165,6 +171,9 @@ class Incident {
   /// Set only when a registered device raised this incident (a kit with a button or sensors). Then nobody phoned it
   /// in: the person it is filed under is only the site's responsible contact.
   final DeviceIncidentInfo? device;
+
+  /// Set only when the emergency was reported by phone: the dispatcher who took the call.
+  final String? phoneReportTakenBy;
 
   final List<IncidentMedia> media;
 

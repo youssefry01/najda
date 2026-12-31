@@ -1256,5 +1256,8 @@
   "deviceReadingFlameDetected": "Flame: detected",
   "deviceReadingFlameNone": "Flame: none",
   "deviceReadingOther": "{name}: {value}",
-  "@deviceReadingOther": { "placeholders": { "name": { "type": "String" }, "value": { "type": "String" } } }
+  "@deviceReadingOther": { "placeholders": { "name": { "type": "String" }, "value": { "type": "String" } } },
+  "phoneReportBadge": "Reported by phone, taken by {name}",
+  "@phoneReportBadge": { "placeholders": { "name": { "type": "String" } } },
+  "phoneReportNote": "The caller is not in the app and cannot read the chat. Ask dispatch if you need more details."
 }

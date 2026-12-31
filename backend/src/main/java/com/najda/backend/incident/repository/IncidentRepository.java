@@ -7,6 +7,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -92,7 +94,7 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
         SELECT i.citizen.id AS citizenId, COUNT(i) AS cancelledCount FROM Incident i
         WHERE i.cancellationCategory IS NOT NULL AND i.cancelledAt >= :since
         AND EXISTS (SELECT m.id FROM Mission m WHERE m.incident = i)
-        AND i.deviceId IS NULL
+        AND i.deviceId IS NULL AND i.citizen IS NOT NULL
         GROUP BY i.citizen.id
         HAVING COUNT(i) >= :threshold
         ORDER BY COUNT(i) DESC
@@ -114,6 +116,7 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
     @Query("""
         SELECT DISTINCT i.citizen.id FROM Incident i
         WHERE i.falseReportType IS NOT NULL AND i.falseReportMarkedAt >= :since AND i.deviceId IS NULL
+        AND i.citizen IS NOT NULL
         """)
     List<Long> findCitizenIdsWithFalseReportsSince(@Param("since") Instant since);
 
@@ -136,4 +139,23 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     @Query("SELECT MAX(i.createdAt) FROM Incident i WHERE i.citizen.id = :citizenId AND i.deviceId IS NULL")
     Instant findLastReportCreatedAt(@Param("citizenId") Long citizenId);
+
+    /** Locks the row for the rest of the transaction, so two dispatchers can never take the same incident. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Incident i WHERE i.id = :id")
+    Optional<Incident> findByIdForUpdate(@Param("id") Long id);
+
+    interface OwnedIncident {
+        Long getIncidentId();
+        Long getOwnerId();
+    }
+
+    @Query("""
+        SELECT i.id AS incidentId, i.owner.id AS ownerId FROM Incident i
+        WHERE i.owner IS NOT NULL AND i.status NOT IN ('RESOLVED','CANCELLED')
+        """)
+    List<OwnedIncident> findOpenOwned();
+
+    /** A phone report this dispatcher already created with the same request id. */
+    Optional<Incident> findByReportedByIdAndClientRequestId(Long reportedById, String clientRequestId);
 }

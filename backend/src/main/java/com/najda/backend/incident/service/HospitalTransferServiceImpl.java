@@ -1,6 +1,7 @@
 package com.najda.backend.incident.service;
 
-import com.najda.backend.unit.service.UnitEventPublisher;
+import com.najda.backend.incident.timeline.IncidentEventType;
+import com.najda.backend.incident.timeline.IncidentTimeline;
 import com.najda.backend.notification.service.NotificationPublisher;
 import com.najda.backend.exceptions.ConflictException;
 import com.najda.backend.exceptions.ResourceNotFoundException;
@@ -23,6 +24,7 @@ import com.najda.backend.unit.repository.ShiftAssignmentRepository;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,8 +45,8 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
     private final MissionParticipantRepository missionParticipantRepository;
     private final VitalsEventPublisher vitalsEventPublisher;
     private final MissionEventPublisher missionEventPublisher;
-    private final UnitEventPublisher unitEventPublisher;
-    private final IncidentEventPublisher incidentEventPublisher;
+    private final IncidentLifecycle incidentLifecycle;
+    private final IncidentTimeline timeline;
 
     private final NotificationPublisher notificationPublisher;
 
@@ -61,8 +63,8 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
             MissionParticipantRepository missionParticipantRepository,
             VitalsEventPublisher vitalsEventPublisher,
             MissionEventPublisher missionEventPublisher,
-            UnitEventPublisher unitEventPublisher,
-            IncidentEventPublisher incidentEventPublisher,
+            IncidentLifecycle incidentLifecycle,
+            IncidentTimeline timeline,
             NotificationPublisher notificationPublisher) {
         this.missionRepository = missionRepository;
         this.incidentRepository = incidentRepository;
@@ -76,8 +78,8 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         this.missionParticipantRepository = missionParticipantRepository;
         this.vitalsEventPublisher = vitalsEventPublisher;
         this.missionEventPublisher = missionEventPublisher;
-        this.unitEventPublisher = unitEventPublisher;
-        this.incidentEventPublisher = incidentEventPublisher;
+        this.incidentLifecycle = incidentLifecycle;
+        this.timeline = timeline;
         this.notificationPublisher = notificationPublisher;
     }
 
@@ -139,6 +141,7 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         }
 
         return hospitalTransferRepository.findByHospitalIdOrderByIdDesc(hospitalId).stream()
+                .filter(HospitalTransferServiceImpl::isDeliveredOrOnItsWay)
                 .map(this::toResponse).toList();
     }
 
@@ -152,7 +155,15 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         if (!dispatchRole) {
             throw new IllegalArgumentException("Only dispatch and admin can see an incident's hospital transfers");
         }
-        return hospitalTransferRepository.findByIncidentId(incidentId).stream().map(this::toResponse).toList();
+        return hospitalTransferRepository.findByIncidentId(incidentId).stream()
+                .filter(HospitalTransferServiceImpl::isDeliveredOrOnItsWay)
+                .map(this::toResponse).toList();
+    }
+
+    /** False for a transfer whose mission was cancelled or closed before the ambulance arrived: nobody is coming. */
+    private static boolean isDeliveredOrOnItsWay(HospitalTransfer transfer) {
+        return transfer.getStatus() == HospitalTransferStatus.ARRIVED
+                || transfer.getMission().getStatus() == MissionStatus.ARRIVED;
     }
 
     @Override
@@ -199,6 +210,7 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
     public HospitalTransferResponse markEnRoute(Long actorId, Long hospitalTransferId) {
         HospitalTransfer transfer = requireTransfer(hospitalTransferId);
         requireIsLead(actorId, transfer.getMission());
+        requireMissionStatus(transfer.getMission(), MissionStatus.ARRIVED);
 
         if (transfer.getStatus() != HospitalTransferStatus.SELECTED) {
             throw new ConflictException("Expected status SELECTED but it is " + transfer.getStatus());
@@ -220,6 +232,8 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         if (transfer.getStatus() == HospitalTransferStatus.ARRIVED) {
             throw new ConflictException("This transfer is already marked ARRIVED");
         }
+        // A mission cancelled or closed by dispatch in the meantime must not come back to life.
+        requireMissionStatus(mission, MissionStatus.ARRIVED);
 
         transfer.setStatus(HospitalTransferStatus.ARRIVED);
         hospitalTransferRepository.save(transfer);
@@ -232,14 +246,14 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         unit.setStatus(UnitStatus.AVAILABLE);
         responseUnitRepository.save(unit);
 
-        closeOutIncidentIfAllMissionsDone(mission.getIncident());
+        timeline.record(mission.getIncident(), IncidentEventType.UNIT_FINISHED, userRepository.getReferenceById(actorId),
+                Map.of("unit", String.valueOf(unit.getPlateNumber()), "unitType", unit.getUnitType().name()));
+        incidentLifecycle.afterMissionCompleted(mission);
 
         // Arriving completes the mission, frees the unit and may resolve the incident: every screen
         // showing any of those must hear about it.
         vitalsEventPublisher.notifyTransfersChanged();
-        missionEventPublisher.publishRespondersChanged(mission.getIncident().getId());
-        unitEventPublisher.notifyUnitsChanged();
-        incidentEventPublisher.notifyIncidentsChanged();
+        missionEventPublisher.notifyMissionChanged(mission.getIncident().getId());
 
         return toResponse(transfer);
     }
@@ -249,6 +263,7 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
     public void sendVitalsUpdate(Long actorId, VitalsUpdateRequest request) {
         HospitalTransfer transfer = requireTransfer(request.hospitalTransferId());
         requireIsLead(actorId, transfer.getMission());
+        requireMissionStatus(transfer.getMission(), MissionStatus.ARRIVED);
 
         Facility hospital = transfer.getHospital();
         if (hospital == null || !hospital.isRegistered()) {
@@ -267,10 +282,9 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         update.setConsciousnessLevel(request.consciousnessLevel());
         update.setNotes(request.notes());
 
-        PatientVitalsUpdate saved = patientVitalsUpdateRepository.save(update);
+        patientVitalsUpdateRepository.save(update);
 
-        vitalsEventPublisher.publishVitalsUpdate(transfer.getId(), toVitalsResponse(saved));
-        vitalsEventPublisher.notifyVitalsChanged();
+        vitalsEventPublisher.notifyVitalsChanged(transfer.getId());
     }
 
     @Override
@@ -353,7 +367,7 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         boolean isDispatcherOrAdmin = caller.getRole() != null
                 && List.of("DISPATCHER", "ADMIN", "SUPER_ADMIN").contains(caller.getRole().getRoleName().toUpperCase());
         if (isDispatcherOrAdmin) return;
-        if (mission.getIncident().getCitizen().getId().equals(callerId)) return;
+        if (mission.getIncident().isReportedBy(callerId)) return;
 
         boolean isParticipant = missionParticipantRepository.findByMissionId(mission.getId()).stream()
                 .anyMatch(p -> p.getUser().getId().equals(callerId));
@@ -405,18 +419,6 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
         }
     }
 
-    private void closeOutIncidentIfAllMissionsDone(Incident incident) {
-        List<Mission> missions = missionRepository.findByIncidentId(incident.getId());
-        boolean allDone = missions.stream().allMatch(m ->
-                m.getStatus() == MissionStatus.COMPLETED || m.getStatus() == MissionStatus.CANCELLED);
-
-        if (allDone) {
-            incident.setStatus(IncidentStatus.RESOLVED);
-            incidentRepository.save(incident);
-            notificationPublisher.incidentResolved(incident);
-        }
-    }
-
     private Mission requireMission(Long id) {
         return missionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Mission not found"));
@@ -447,7 +449,8 @@ public class HospitalTransferServiceImpl implements HospitalTransferService {
                 unitFacility != null ? unitFacility.getLongitude() : null,
                 transfer.getHospital() != null ? transfer.getHospital().getLatitude() : null,
                 transfer.getHospital() != null ? transfer.getHospital().getLongitude() : null,
-                incident.getReportedFor()
+                incident.getReportedFor(),
+                transfer.getStatus() == HospitalTransferStatus.ARRIVED ? transfer.getMission().getCompletedAt() : null
         );
     }
 }

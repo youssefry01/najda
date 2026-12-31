@@ -9,6 +9,9 @@ import { setWorkerUrl } from "maplibre-gl";
 import { LocateFixed, MapPin } from "lucide-react";
 import { unitTypeLabel } from "@/lib/dispatch/format";
 import { UnitIcon } from "@/lib/dispatch/unitIcons";
+import ApproximateRouteNote from "@/components/Map/ApproximateRouteNote";
+import TripRoute from "@/components/Map/TripRoute";
+import { ROUTE_COLORS, ROUTE_STATUSES } from "@/lib/dispatch/missionRoutes";
 import type { IncidentResponder } from "@/types/mission";
 import type { UnitType } from "@/types/unit";
 
@@ -34,6 +37,9 @@ export default function ResponderTracking({ responders, latitude, longitude }: R
   const mapRef = useRef<MapRef>(null);
 
   const located = responders.filter(hasPosition);
+  const travelling = located
+    .filter((responder) => ROUTE_STATUSES.includes(responder.status))
+    .map((responder) => ({ responder, trip: { from: responder, to: { latitude, longitude } } }));
 
   // Latest positions, read by the camera logic without making it re-run on every GPS tick.
   const locatedRef = useRef(located);
@@ -86,6 +92,15 @@ export default function ResponderTracking({ responders, latitude, longitude }: R
               </div>
             </Marker>
 
+            {travelling.map(({ responder, trip }, index) => (
+              <TripRoute
+                key={`route-${responder.missionId}`}
+                id={`responder-route-${responder.missionId}`}
+                trip={trip}
+                color={ROUTE_COLORS[index % ROUTE_COLORS.length]}
+              />
+            ))}
+
             {located.map((responder) => (
               <Marker key={responder.missionId} longitude={responder.longitude} latitude={responder.latitude} anchor="bottom">
                 <div className="dark:invert dark:hue-rotate-180" title={unitTypeLabel(tEnums, responder.unitType)}>
@@ -105,6 +120,9 @@ export default function ResponderTracking({ responders, latitude, longitude }: R
         >
           <LocateFixed size={14} />
         </button>
+        <div className="absolute bottom-1 left-1.5 z-10">
+          <ApproximateRouteNote trips={travelling.map(({ trip }) => trip)} />
+        </div>
       </div>
 
       {responders.length > 0 && (

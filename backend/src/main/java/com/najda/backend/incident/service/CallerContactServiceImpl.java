@@ -11,7 +11,7 @@ import org.springframework.util.StringUtils;
 /**
  * The caller's phone number for dispatch. A phone number is personal data, so it is not part of the incident
  * response (which also goes to citizens, responders and hospitals): it is read separately, by dispatchers and
- * admins only, and only when the number is verified.
+ * admins only. A citizen's number is only handed out when it is verified; a phone caller's is the number they called from.
  */
 @Service
 public class CallerContactServiceImpl implements CallerContactService {
@@ -26,6 +26,10 @@ public class CallerContactServiceImpl implements CallerContactService {
     public CallerContactResponse getForIncident(Long incidentId) {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found"));
+        if (incident.getCitizen() == null) {
+            // The number the call came from: not verified, but the only way to call back.
+            return new CallerContactResponse(incident.getCallerPhone(), false);
+        }
         return contactOf(incident.getCitizen());
     }
 

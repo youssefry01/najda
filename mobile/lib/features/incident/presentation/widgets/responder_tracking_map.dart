@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../../../core/l10n/l10n_x.dart';
 import '../../../../core/layout/responsive.dart';
 import '../../../../core/map/map_markers.dart';
+import '../../../../core/routing/route_cache.dart';
 import '../../../../core/routing/route_service.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../map/map_gestures.dart';
@@ -49,8 +50,11 @@ class _ResponderTrackingMapState extends ConsumerState<ResponderTrackingMap> {
   int _framedCount = 0;
 
   /// Routes by coordinates rounded to ~100 m, so a unit creeping along the road reuses its route instead of
-  /// asking the public routers again on every position update. `null` = no route found (a straight line is drawn).
-  final Map<RouteQuery, DrivingRoute?> _routes = {};
+  /// asking the public routers again on every position update.
+  late final RouteCache _routes = RouteCache(
+    fetch: (query) => ref.read(drivingRouteProvider(query).future),
+    onRetry: () => unawaited(_redraw()),
+  );
 
   LatLng get _incidentPoint => LatLng(widget.incident.latitude, widget.incident.longitude);
 
@@ -63,6 +67,7 @@ class _ResponderTrackingMapState extends ConsumerState<ResponderTrackingMap> {
   @override
   void dispose() {
     _disposed = true;
+    _routes.dispose();
     super.dispose();
   }
 
@@ -73,19 +78,9 @@ class _ResponderTrackingMapState extends ConsumerState<ResponderTrackingMap> {
         toLat: widget.incident.latitude,
       );
 
-  Future<DrivingRoute?> _routeFor(RouteQuery query) async {
-    if (_routes.containsKey(query)) return _routes[query];
-    if (_routes.length > 40) _routes.clear();
-    try {
-      return _routes[query] = await ref.read(drivingRouteProvider(query).future);
-    } catch (_) {
-      return _routes[query] = null;
-    }
-  }
-
   /// The line from [responder] to the incident: the real driving route, or a straight hint when none is available.
   Future<LineOptions> _lineFor(IncidentResponder responder) async {
-    final route = await _routeFor(_queryFor(responder));
+    final route = await _routes.get(_queryFor(responder));
     final from = LatLng(responder.latitude!, responder.longitude!);
     return LineOptions(
       geometry: route == null

@@ -21,8 +21,9 @@ the team could deliver a complete system and so that the project can be maintain
 Backend & Java 21; Spring Boot 4.1 (Web, Security, Data JPA, Validation, WebSocket/STOMP) \cite{springboot}; Hibernate; Flyway \cite{flyway}; Firebase Admin SDK; PostgreSQL 17 \cite{postgresql} \\
 Mobile app & Flutter \cite{flutter} with Riverpod \cite{riverpod} and go\_router; Dio; stomp\_dart\_client; firebase\_auth, firebase\_messaging, google\_sign\_in; geolocator; maplibre\_gl and flutter\_map; image\_picker, record, audioplayers, video\_player; local\_auth; connectivity\_plus; shared\_preferences \\
 Web console & Next.js 16 with the App Router and React 19 \cite{nextjs}; TanStack Query 5 \cite{tanstackquery}; Zustand 5; next-intl 4; Firebase web SDK; @stomp/stompjs; MapLibre GL with react-map-gl; idb-keyval; EmailJS \\
-AI model service & Python 3.12; FastAPI \cite{fastapi}; Uvicorn; pandas and NumPy; scikit-learn \cite{pedregosa2011sklearn}; XGBoost \cite{chen2016xgboost}; joblib \\
+AI service & Python 3.12; FastAPI \cite{fastapi}; Uvicorn; Pydantic; PyYAML; a language model through Ollama or an OpenAI-compatible provider \\
 External services & Firebase Authentication and Cloud Messaging \cite{firebase}; Supabase Storage \cite{supabase}; OpenRouter \cite{openrouter}; Brevo \cite{brevo}; Didit \cite{didit}; Nominatim \cite{nominatim}; Overpass; OSRM \cite{osrm}; OpenFreeMap; GitHub Releases \\
+Testing & JUnit 5 and Mockito; Vitest, Testing Library and Mock Service Worker; Playwright; flutter\_test; pytest; Firebase Authentication emulator \\
 Delivery & Docker and Docker Compose \cite{docker}; GitHub Actions \cite{githubactions}; Vercel (web); container hosting (API); signed Android APK \\
 \end{tabular}
 \end{table}
@@ -36,10 +37,11 @@ najda/
 |-- backend/              Spring Boot API: modules, Flyway migrations, tests
 |-- mobile/               Flutter app (Android): features, core services, tests
 |-- web/                  Next.js console: app routes, components, hooks, store
-|-- ai/                   FastAPI model service: registry, tests, Dockerfile
-|-- docs/                 documentation, diagrams and their UML sources
+|-- ai/                   FastAPI triage service: prompt, rules, tests, Dockerfile
+|-- docs/                 documentation and diagrams
+|-- book/                 this book (LaTeX)
 |-- docker-compose.yml    local stack: PostgreSQL, AI service, backend, web
-`-- .github/workflows/    CI for the AI service and the mobile app, release build
+`-- .github/workflows/    CI for every part, browser tests, release build
 \end{lstlisting}
 
 \section{Backend Implementation}
@@ -56,13 +58,31 @@ can act on.
 Two users can easily try to act on the same thing at the same time: two dispatchers offering the same unit, or a
 dispatcher cancelling a mission as the crew accepts it. Unit assignment takes a \emph{pessimistic row lock} on the unit
 (\cref{lst:assign}), so the availability check and the status change are one atomic step and the loser of a race
-receives a clear conflict message. Incidents and missions carry a \code{@Version} field, so concurrent edits fail instead
+receives a clear conflict message. The call to \code{requireOwner} before it is explained in the next section. Incidents and missions carry a \code{@Version} field, so concurrent edits fail instead
 of silently overwriting each other.
 
 \lstinputlisting[language=Java,caption={Unit assignment: lock, guard, then create the mission (\code{MissionServiceImpl}, abridged).},label={lst:assign}]{code/MissionAssign.java}
 
 Note the guard against a subtle failure of the domain: a responder can report an emergency too, and the unit they
 crew must never be sent to their own report.
+
+\subsection{One owner per incident}
+Several dispatchers work on one queue. Every action of a dispatcher first passes one guard (\cref{lst:owner}): a free
+incident becomes theirs, and an incident of a colleague is refused with the colleague's name. The guard runs inside the
+transaction of the action, so the change of owner, the action and the timeline entry are saved together or not at all.
+Pressing \emph{Take} locks the incident's row, so of two dispatchers exactly one succeeds. Each console reports every 20
+seconds that it is open; after 75 seconds of silence a scheduled job returns the incidents that still need a
+dispatcher to the queue and alerts the others.
+
+\lstinputlisting[language=Java,caption={The guard in front of every dispatcher action (\code{IncidentOwnership}).},label={lst:owner}]{code/IncidentOwnership.java}
+
+\subsection{Reports by phone and from devices}
+A phone report is an ordinary incident with a different source. It has no citizen, so the checks that protect the app
+from misuse do not apply, and nobody can be notified or asked for a medical profile. The caller's name and number are
+encrypted and shown to dispatch only. Emergency devices sign each request with HMAC-SHA-256 over the method, path, time, a
+one-time value and a hash of the body. The server checks the signature before it reveals anything, then the clock and
+the one-time value. A repeated event is answered from the stored one, so a device can safely send again until it gets
+an answer.
 
 \subsection{Idempotent submission}
 The client generates a request id for each report and sends it with every attempt. The service looks the id up
@@ -75,7 +95,8 @@ guarantee hold even if two attempts race (\cref{lst:idempotency}).
 Live updates and notifications are published from inside business transactions, but must reach clients only after the
 data is committed; otherwise a client that refetches on a nudge reads the old state, or is told about an action that
 rolled back. A tiny utility registers the action with Spring's transaction synchronisation (\cref{lst:aftercommit}) and
-every event publisher goes through it.
+every event publisher goes through it. The messages carry no data, only the fact that something changed; the client
+reads the rest over REST, where every permission is checked.
 
 \lstinputlisting[language=Java,caption={Running an action after the surrounding transaction commits (\code{AfterCommit}).},label={lst:aftercommit}]{code/AfterCommit.java}
 
@@ -96,8 +117,8 @@ code requests and verifications are also rate-limited per client address.
 
 \subsection{Persistence}
 The schema is created by a Flyway baseline migration and validated against the entities by Hibernate at start-up, so
-drift between code and database fails fast. Sensitive fields --- chat content, text evidence, free-text medical
-fields, emergency-contact names and phones, and vitals notes --- are stored through attribute converters that encrypt
+drift between code and database fails fast; later changes are separate numbered migrations. Sensitive fields --- chat content, text evidence, free-text medical
+fields, emergency-contact names and phones, vitals notes, and the name and number of phone callers --- are stored through attribute converters that encrypt
 them with a configured key. Notifications and device tokens older than 90 days are purged nightly, and other
 maintenance jobs run on fixed schedules (\cref{tab:jobs}).
 
@@ -127,13 +148,15 @@ reports the server refuses are shown to the citizen instead of being retried sil
 \lstinputlisting[language=Dart,caption={The guarantees of the offline outbox (\code{OutboxController}).},label={lst:outbox}]{code/outbox_controller.dart}
 
 \subsection{Live updates, push and security}
-A single STOMP connection delivers live changes; screens refetch when they are told something changed. Firebase Cloud
+A single signed-in STOMP connection delivers live changes; screens refetch when they are told something changed, and over
+HTTPS every few seconds when the connection is blocked. Firebase Cloud
 Messaging delivers push notifications on a dedicated channel for urgent types, with the token registered together with the
 device language so that text arrives in the right language. An optional biometric or device-credential lock protects the
 app when it returns from the background, and an update notifier offers newer releases found by the API on GitHub.
 
 \subsection{Maps and location}
-Maps are drawn with MapLibre using OpenFreeMap tiles, and routes and ETAs come from OSRM. A boundary check in the app
+Maps are drawn with MapLibre using OpenFreeMap tiles, and routes and ETAs come from OSRM. A unit without a live position
+is routed from its station, and a route that failed to load is tried again. A boundary check in the app
 mirrors the server's Egypt boundary so that a citizen is told immediately when a location cannot be used.
 
 \section{Web Console}
@@ -141,7 +164,9 @@ mirrors the server's Egypt boundary so that a citizen is told immediately when a
 The console is a Next.js application with one route tree per workspace: dispatch, responder, hospital, facility manager and
 administration, plus the citizen emergency, account, identity-verification and notification pages and the public
 pages (landing, terms, privacy, status and support). Server state is cached by TanStack Query and invalidated by STOMP
-subscriptions, which gives a live console without polling. The dispatcher workspace ranks available units by distance
+subscriptions, which gives a live console without polling; if a network or browser extension blocks the WebSocket, the
+console refreshes over HTTPS and says so. The dispatcher workspace sorts open incidents into waiting, mine and all, files
+reports for callers, shows the owner and the timeline of each incident, and announces new incidents by sound. It ranks available units by distance
 and estimated travel time computed in the browser from live positions, and draws routes with OSRM; the hospital workspace
 shows incoming transfers on a map with ETA and a live vitals stream. Text is localised in English and Arabic with
 right-to-left layout through next-intl, and the interface supports light and dark themes.
@@ -156,13 +181,14 @@ duplicate service first selects candidate incidents with a database query (same 
 minutes) and asks the model only to judge those. Both run asynchronously after the transaction commits and both swallow
 and log failures, so a provider outage never affects a report.
 
-\subsection{Model-serving platform}
-The model service loads each model package in two steps that guard against silent errors: it verifies the artifact's hash
-against the manifest and refuses to load a model whose key libraries differ from the training environment
-(\cref{lst:registry}). Prediction validates the input against the manifest --- unknown features, out-of-range values and
-unknown categories are rejected --- and returns a label, a confidence and the full probability distribution.
+\subsection{Triage with quotes and rules}
+The AI service trusts the language model only to find facts. Every known answer must come with a quote, and the quote must
+stand in the report exactly as written; otherwise the answer is cleared (\cref{lst:evidence}) and the result is marked for
+human review. The remaining facts are scored by the rules in \code{rules.yaml}, which are checked for unknown facts and
+duplicate identifiers when the service starts. The same facts therefore always give the same urgency, and a dispatcher
+can see which words led to it.
 
-\lstinputlisting[language=Python,caption={Loading a model package safely (\code{registry.py}).},label={lst:registry}]{code/registry_load.py}
+\lstinputlisting[language=Python,caption={Answers without an exact quote are discarded (\code{extract.py}).},label={lst:evidence}]{code/verify_evidence.py}
 
 \section{Integrations}
 
@@ -181,9 +207,10 @@ start so the system is usable immediately.
 \section{Deployment and Delivery}
 
 The backend and the AI service are packaged as container images; the backend image runs on a Java 21 runtime as a
-non-root user, and the AI service publishes no port. A single Compose file starts PostgreSQL, the AI service, the backend
+non-root user, and the AI service publishes no port in the local stack. A single Compose file starts PostgreSQL, the AI service, the backend
 and the web console in the right order, waiting for the database to be healthy. GitHub Actions runs the AI service tests
-and image build on every push, analyses the mobile app on every pull request, and on a version tag builds and publishes the
+and image build on every push; tests the backend, the web console and the mobile app, and runs the main workflows in a real
+browser, on every pull request; and on a version tag builds and publishes the
 signed production APK (\cref{tab:pipelines}). Configuration is entirely environment-driven (Appendix~\ref{app:configuration}).
 
 \section{Engineering Challenges and Solutions}
@@ -198,6 +225,8 @@ signed production APK (\cref{tab:pipelines}). Configuration is entirely environm
 An account lives in two systems (identity provider and database) that cannot share a transaction. & Verify the e-mail first; create the identity account; save the database rows in one transaction; delete the identity account if the database step fails. \\
 A flaky network sends the same report twice. & Client-generated request id, checked before any other rule and backed by a partial unique index; the outbox reuses the same id. \\
 Two dispatchers offer the same unit. & Pessimistic row lock on the unit and a clear conflict message. \\
+Several dispatchers handle the same incident, or none does. & One visible owner, an explicit take-over with a reason, and automatic release when the owner's console goes silent. \\
+Some networks block WebSockets, and live channels are shared by many roles. & An HTTPS backup after six seconds; signed-in connections, allowed topics only, and messages without data. \\
 Live updates arrive before the data is committed. & All broadcasts and notifications go through \code{AfterCommit}. \\
 Webhooks arrive late, twice or forged. & Signature and timestamp check, event-id table, decision re-fetched from the provider, and a settled status is never undone by a late \emph{in progress} message. \\
 Medical data is sensitive but life-saving. & Layered rule: report consent, standing consent, open incident, treating role; administrators excluded; every read audited and failing closed. \\
@@ -216,7 +245,7 @@ The following screens illustrate the main workflows; further screens are in Appe
 
 \section{Chapter Summary}
 
-The implementation realises each design decision in a small, testable piece of code: a row lock for assignment, a unique index
+The implementation realises each design decision in a small, testable piece of code: a row lock for assignment, one guard for ownership, a unique index
 for idempotency, an after-commit helper for events, a pure function for caller trust, keyed hashes for codes, and a
 durable outbox on the phone. Together with the integrations and the deployment pipeline they form a complete platform;
 \cref{chap:testing} describes how it is verified.

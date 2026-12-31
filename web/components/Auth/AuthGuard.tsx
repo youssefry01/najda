@@ -3,6 +3,7 @@
 import { FC, ReactNode, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useAuth from "@/hooks/auth/useAuth";
+import Loading from "@/components/ui/Loading";
 
 interface AuthGuardProps {
   children: ReactNode;
@@ -34,7 +35,7 @@ const AuthGuard: FC<AuthGuardProps> = ({
     }
   }, [status, redirectIfAuthenticated, redirectPath, router]);
 
-  if (status === "loading") return null;
+  if (status === "loading") return <Loading />;
   if (redirectIfAuthenticated && status === "authenticated") return null;
   if (!redirectIfAuthenticated && status === "unauthenticated") return null;
 

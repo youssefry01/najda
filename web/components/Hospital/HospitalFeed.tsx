@@ -8,6 +8,7 @@ import PatientMedicalProfilePanel from "@/components/Shared/PatientMedicalProfil
 import IncomingTransferCard from "./IncomingTransferCard";
 import IncomingTransferMap from "./IncomingTransferMap";
 import VitalsPanel from "./VitalsPanel";
+import LiveIndicator from "@/components/ui/LiveIndicator";
 
 export default function HospitalFeed({ hospitalId, hospitalName }: { hospitalId: number; hospitalName: string | null }) {
   const locale = useLocale();
@@ -19,15 +20,17 @@ export default function HospitalFeed({ hospitalId, hospitalName }: { hospitalId:
   const [selectedTransferId, setSelectedTransferId] = useState<number | null>(null);
 
   const incoming = transfers?.filter((t) => t.status !== "ARRIVED") ?? [];
-  const arrived = transfers?.filter((t) => t.status === "ARRIVED") ?? [];
+  const today = new Date().toDateString();
+  const arrived = transfers?.filter((t) => t.arrivedAt && new Date(t.arrivedAt).toDateString() === today) ?? [];
   const selectedTransfer = transfers?.find((t) => t.id === selectedTransferId) ?? null;
 
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-4rem)]" dir={dir}>
-      <div className="w-full lg:w-96 border-r border-slate-200 dark:border-slate-800 flex flex-col overflow-y-auto">
+      <div className="w-full lg:w-96 border-e border-slate-200 dark:border-slate-800 flex flex-col overflow-y-auto">
         <div className="p-4 border-b border-slate-200 dark:border-slate-800">
           <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{hospitalName ?? t("defaultTitle")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t("subtitle")}</p>
+          <LiveIndicator />
         </div>
 
         {isLoading ? (

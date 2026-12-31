@@ -20,7 +20,20 @@ if (fs.existsSync(mapLibreSrcDir)) {
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
+/**
+ * What a browser may do with our pages. No other site may put NAJDA in a frame (a fake page could trick someone into
+ * pressing a real button), and only NAJDA itself may use the camera, microphone and location.
+ */
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   turbopack: { root: __dirname },
   output: "standalone",
   images: {
@@ -36,15 +49,16 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        // Browser fallback when the app isn't installed. Query params are preserved.
+        // Browser fallback for the mobile app's sign-in links when the app isn't installed.
         source: "/auth/action",
-        destination: "/complete-signup",
+        destination: "/login",
         permanent: false,
       },
     ];
   },
   async headers() {
     return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
       {
         source: "/.well-known/apple-app-site-association",
         headers: [{ key: "Content-Type", value: "application/json" }],

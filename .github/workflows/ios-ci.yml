@@ -3,7 +3,7 @@ name: iOS CI
 # Proves, on every change to the app, that it still builds for iPhone - without anyone owning a Mac or an Apple
 # Developer account. Nothing is signed or uploaded anywhere.
 #
-#   preflight  fast static checks on Linux (project file, bundle ids, permission strings, Podfile, icon...)
+#   preflight  fast static checks on Linux (project file, bundle ids, permission strings, Swift packages, icon...)
 #   build      macOS: analyze + tests, then a real Xcode build of the Simulator app (local flavor) and of the
 #              device app (production flavor, unsigned), then the preflight again on the BUILT app.
 #   smoke      boots an iPhone Simulator, launches the app and keeps the screenshot

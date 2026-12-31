@@ -14,7 +14,7 @@ const TERMINAL_STATUSES = ["COMPLETED", "CANCELLED", "REJECTED"];
 /** Statuses where a unit is still travelling to the incident, so an arrival time means something. */
 const TRAVELLING_STATUSES = ["ACCEPTED", "EN_ROUTE"];
 
-export default function MissionStatusList({ incidentId }: { incidentId: number }) {
+export default function MissionStatusList({ incidentId, canManage }: { incidentId: number; canManage: boolean }) {
   const t = useTranslations("missionList");
   const tCommon = useTranslations("common");
   const tEnums = useTranslations("enums");
@@ -32,7 +32,7 @@ export default function MissionStatusList({ incidentId }: { incidentId: number }
   return (
     <div className="flex flex-col gap-2">
       {missions.map((mission) => {
-        const canCancel = !TERMINAL_STATUSES.includes(mission.status);
+        const canCancel = canManage && !TERMINAL_STATUSES.includes(mission.status);
         // Arrival time, not just before assignment (the candidate list) but for as long as the unit is travelling.
         const unit = units?.find((u) => u.id === mission.unitId);
         const originLat = unit?.latitude ?? unit?.facilityLatitude ?? null;
@@ -42,7 +42,7 @@ export default function MissionStatusList({ incidentId }: { incidentId: number }
           <div key={mission.id} className="p-2.5 rounded-md border border-slate-200 dark:border-slate-700">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                {mission.unitPlateNumber} · {unitTypeLabel(tEnums, mission.unitType)}
+                {mission.unitPlateNumber ?? mission.participantNames[0] ?? "—"} · {unitTypeLabel(tEnums, mission.unitType)}
               </p>
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${MISSION_STATUS_BADGE[mission.status]}`}>
                 {missionStatusLabel(tEnums, mission.status)}

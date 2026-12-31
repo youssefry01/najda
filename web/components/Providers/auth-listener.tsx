@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { firebaseAuth } from "@/lib/firebase/client";
+import { liveHub } from "@/lib/ws/hub";
 import { useAuthStore } from "@/store/auth-store";
 import { useSyncEmail } from "@/hooks/auth/useSyncEmail";
 
@@ -14,8 +15,13 @@ export function AuthListener() {
   const syncEmail = useSyncEmail();
 
   useEffect(() => {
+    let currentUid: string | null = null;
     const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       setFirebaseUser(user);
+      if (user?.uid !== currentUid) {
+        currentUid = user?.uid ?? null;
+        liveHub.reset(); // live updates belong to the person signed in
+      }
       if (!user) {
         reset();
         queryClient.removeQueries({ queryKey: ["me"] });

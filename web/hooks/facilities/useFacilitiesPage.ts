@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 import type { Facility, FacilityType } from "@/types/facility";
 
 /** What the components use: flat and predictable. */

@@ -7,6 +7,8 @@
 \endhead
 \bottomrule\endlastfoot
 \textbf{Authentication} & Firebase token filter loads the NAJDA user; a disabled account is refused. & 401 /\allowbreak{} 403 account disabled\\
+\textbf{Live channel} & The first STOMP message must carry a valid ID token; every subscription is checked against a topic policy; sending is refused. & Only dispatch roles see who is viewing an incident.\\
+\textbf{Device} & HMAC-SHA-256 signature, clock check and one-time value. & 401 for a wrong signature, without saying why.\\
 \textbf{Role} & \code{@PreAuthorize(hasRole /\allowbreak{} hasAnyRole)} on controller methods and classes. & Only dispatch roles may assign a unit.\\
 \textbf{Ownership} & Service checks that the caller owns or is attached to the resource. & Only the citizen cancels their incident; only the unit’s LEAD advances a mission.\\
 \textbf{Scope} & Facility scoping for managers; role--facility policies. & A manager touches only their facility’s units.\\

@@ -679,6 +679,39 @@ Postconditions (success) & The report and its media are stored on the device wit
 \item A rule refusal (for example a cool-down or a missing consent) is surfaced to the user instead of retried silently.
 \end{enumerate}
 
+\Needspace{14\baselineskip}
+\ucheading{UC-68}{Raise an Emergency from a Device}
+\begin{tabularx}{\linewidth}{@{}>{\columncolor{najdapale}\bfseries\small}p{3.3cm}X@{}}
+\toprule
+Actor & Emergency device; AI triage \\ \midrule
+Platform & Device \\ \midrule
+Preconditions & The device is registered, active and not in test mode. \\ \midrule
+Postconditions (success) & An incident with source SENSOR\_\allowbreak{}DEVICE exists at the device’s fixed location, or the event was added to one that is already open. \\ \bottomrule
+\end{tabularx}
+\ucflow{Main flow}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item A person holds an emergency button, two sensors agree on a fire, or the building’s fire panel closes its alarm contact.
+\item The device sends a signed event with its readings.
+\item The server verifies the signature, the time and the one-time value, and stores the event.
+\item The server creates the incident in the name of the person responsible for the device and alerts dispatch.
+\end{enumerate}
+\ucflow{Alternate flow --- already open}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item A second alarm of the same category from the device returns the open incident.
+\end{enumerate}
+\ucflow{Alternate flow --- pressed by mistake}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The device asks to cancel; this is accepted until a unit has arrived.
+\end{enumerate}
+\ucflow{Alternate flow --- test, tamper or fault}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The event is recorded and, where needed, the responsible person and the administrators are alerted; no incident is created.
+\end{enumerate}
+\ucflow{Exception flow --- bad signature, old time or repeated request}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The request is refused and nothing is created.
+\end{enumerate}
+
 \Needspace{16\baselineskip}
 \section{Dispatch Operations}
 \ucheading{UC-29}{Monitor the Live Incident Queue}
@@ -692,13 +725,17 @@ Postconditions (success) & --- \\ \bottomrule
 \ucflow{Main flow}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The dispatcher opens the dispatch workspace.
-\item The console loads the open queue (NEW, AI\_\allowbreak{}PROCESSED, DISPATCHER\_\allowbreak{}REVIEW), the active incidents and the unit positions, and subscribes to live updates.
+\item The console loads the open incidents, sorted into waiting, mine and all with the most urgent first, and the unit positions, and subscribes to live updates.
 \item New incidents and changes appear immediately, with an urgent notification for each new incident.
-\item Opening an incident registers the dispatcher’s presence so colleagues see who is handling it.
+\item Opening an incident shows its owner and registers the dispatcher’s presence, so colleagues see who is looking at it.
 \end{enumerate}
 \ucflow{Alternate flow --- colleague present}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The console shows who else is viewing the incident.
+\end{enumerate}
+\ucflow{Alternate flow --- live connection blocked}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The console says so and refreshes every few seconds until the connection is back.
 \end{enumerate}
 
 \Needspace{14\baselineskip}
@@ -719,6 +756,10 @@ Postconditions (success) & The incident shows a priority (critical, high, medium
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item If the language model failed or timed out, the incident simply has no priority; the dispatcher can retry and continue regardless.
 \end{enumerate}
+\ucflow{Alternate flow --- detailed triage}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item One to two minutes later the AI service adds an urgency per service, the caller’s words it is based on, and questions to ask; the dispatcher can ask them on the phone or in the chat.
+\end{enumerate}
 
 \Needspace{14\baselineskip}
 \ucheading{UC-31}{Resolve Duplicate Incident}
@@ -727,17 +768,25 @@ Postconditions (success) & The incident shows a priority (critical, high, medium
 Actor & Dispatcher \\ \midrule
 Platform & Web \\ \midrule
 Preconditions & The system suggested a possible duplicate (same category, within 2 km and 120 minutes of an open incident). \\ \midrule
-Postconditions (success) & The incident is marked a duplicate and closed, or the suggestion is dismissed. \\ \bottomrule
+Postconditions (success) & The incident is marked a duplicate and closed and its units are stood down, or the suggestion is dismissed. \\ \bottomrule
 \end{tabularx}
 \ucflow{Main flow}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The console shows the suggestion with its confidence and the candidate incident.
 \item The dispatcher compares both and confirms the duplicate.
-\item The server closes the duplicate as CANCELLED, linked to the original, and notifies its reporter.
+\item The server stands down every unit sent to the duplicate, closes it as CANCELLED, linked to the original, and notifies its reporter.
 \end{enumerate}
 \ucflow{Alternate flow --- dismiss}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The dispatcher dismisses the suggestion; the incident stays open.
+\end{enumerate}
+\ucflow{Alternate flow --- chosen by hand}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item Without a suggestion, the dispatcher marks the duplicate and picks the original from the open incidents.
+\end{enumerate}
+\ucflow{Exception flow --- a unit is on scene}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item 409: the incident is completed instead of being closed as a duplicate.
 \end{enumerate}
 
 \Needspace{14\baselineskip}
@@ -753,7 +802,7 @@ Postconditions (success) & A mission in status OFFERED exists; the unit is BUSY;
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The dispatcher opens the unit panel; the console ranks units by distance and estimated travel time using live positions.
 \item The dispatcher selects a unit and confirms.
-\item The server locks the unit, checks it is available with an active LEAD and that the incident is open, and creates the mission.
+\item The server checks that the dispatcher owns the incident (a free one becomes theirs), locks the unit, checks it is available with an active LEAD and that the incident is open, and creates the mission.
 \item The server marks the unit busy and, for the first unit, the incident ASSIGNED.
 \item The unit’s crew receive an urgent push; the citizen sees the assignment.
 \end{enumerate}
@@ -768,6 +817,10 @@ Postconditions (success) & A mission in status OFFERED exists; the unit is BUSY;
 \ucflow{Exception flow --- reporter on the crew}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item 409: a responder can report an emergency too, and the unit they crew is never sent to their own report; the dispatcher chooses another unit.
+\end{enumerate}
+\ucflow{Exception flow --- a colleague owns the incident}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item 409 with the colleague’s name: the dispatcher takes the incident over first (UC-66).
 \end{enumerate}
 
 \Needspace{14\baselineskip}
@@ -863,6 +916,86 @@ Postconditions (success) & The incident, its missions and chat are deleted; busy
 \item After commit the server removes the incident’s storage folder; a storage failure is logged, not shown.
 \end{enumerate}
 
+\Needspace{14\baselineskip}
+\ucheading{UC-65}{File a Phone Report}
+\begin{tabularx}{\linewidth}{@{}>{\columncolor{najdapale}\bfseries\small}p{3.3cm}X@{}}
+\toprule
+Actor & Dispatcher, Admin; Nominatim \\ \midrule
+Platform & Web \\ \midrule
+Preconditions & A person is calling and has no NAJDA account or cannot use the app. \\ \midrule
+Postconditions (success) & An incident with source PHONE\_\allowbreak{}CALL exists, owned by the dispatcher who took the call. \\ \bottomrule
+\end{tabularx}
+\ucflow{Main flow}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The dispatcher opens New phone report and enters the caller’s name and number, the category, what happened and the number of injured people.
+\item The dispatcher finds the location by searching an address, placing a pin or pasting coordinates.
+\item The console lists open incidents within 1 km.
+\item The dispatcher files the report. The server checks that the location is inside Egypt, encrypts the caller’s name and number, saves the incident and makes the dispatcher its owner.
+\item The incident appears on every console, and AI analysis starts as for any other report.
+\end{enumerate}
+\ucflow{Alternate flow --- same event already open}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The dispatcher opens the incident from the list instead of filing a second one.
+\end{enumerate}
+\ucflow{Alternate flow --- correct the report}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item While the incident is open, its owner edits the details; the change is kept in the timeline.
+\end{enumerate}
+\ucflow{Exception flow --- double click or retry}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The same request id returns the incident that was already created.
+\end{enumerate}
+
+\Needspace{14\baselineskip}
+\ucheading{UC-66}{Take, Take Over or Release an Incident}
+\begin{tabularx}{\linewidth}{@{}>{\columncolor{najdapale}\bfseries\small}p{3.3cm}X@{}}
+\toprule
+Actor & Dispatcher, Admin \\ \midrule
+Platform & Web \\ \midrule
+Preconditions & The incident is open. \\ \midrule
+Postconditions (success) & The incident has one owner, or none after a release; the change is in the timeline. \\ \bottomrule
+\end{tabularx}
+\ucflow{Main flow}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The dispatcher opens an incident that nobody handles and chooses Take.
+\item The server locks the incident and makes the dispatcher its owner.
+\item Every console shows the owner; only the owner sees the action buttons.
+\end{enumerate}
+\ucflow{Alternate flow --- take over}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The dispatcher gives a reason and takes the incident from a colleague, who is notified by whom and why.
+\end{enumerate}
+\ucflow{Alternate flow --- release}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The owner returns the incident to the shared queue.
+\end{enumerate}
+\ucflow{Alternate flow --- owner goes offline}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item When the owner’s console has been silent for 75 seconds, the server releases their incidents that still need a dispatcher and alerts the others urgently.
+\end{enumerate}
+\ucflow{Exception flow --- two at once}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item Exactly one dispatcher gets the incident; the other is told who has it.
+\end{enumerate}
+
+\Needspace{14\baselineskip}
+\ucheading{UC-67}{Review the Incident Timeline}
+\begin{tabularx}{\linewidth}{@{}>{\columncolor{najdapale}\bfseries\small}p{3.3cm}X@{}}
+\toprule
+Actor & Dispatcher, Admin \\ \midrule
+Platform & Web \\ \midrule
+Preconditions & An incident is selected. \\ \midrule
+Postconditions (success) & --- \\ \bottomrule
+\end{tabularx}
+\ucflow{Main flow}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The console lists every step of the incident in order: how it was reported, who took it, each step of each unit, and how it ended, with the person and the time.
+\end{enumerate}
+\ucflow{Alternate flow --- incident is live}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item New steps appear without refreshing.
+\end{enumerate}
+
 \Needspace{16\baselineskip}
 \section{Field Response and Shift Management}
 \ucheading{UC-38}{Start, Join, Leave or End a Shift}
@@ -913,7 +1046,7 @@ Postconditions (success) & The mission is COMPLETED (or REJECTED, CANCELLED) and
 \end{enumerate}
 \ucflow{Alternate flow --- reject}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
-\item The LEAD rejects with a reason; the unit is freed and dispatchers are notified urgently to reassign.
+\item The LEAD rejects with a reason; the unit is freed, dispatchers are notified urgently, and the incident returns to review if no other mission is active.
 \end{enumerate}
 \ucflow{Alternate flow --- withdraw}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
@@ -1290,6 +1423,31 @@ Postconditions (success) & A new immutable version exists; if it requires accept
 \ucflow{Exception flow --- invalid content}
 \begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
 \item The server rejects content that fails structural validation.
+\end{enumerate}
+
+\Needspace{14\baselineskip}
+\ucheading{UC-69}{Manage Emergency Devices}
+\begin{tabularx}{\linewidth}{@{}>{\columncolor{najdapale}\bfseries\small}p{3.3cm}X@{}}
+\toprule
+Actor & Admin, Super Admin \\ \midrule
+Platform & Web \\ \midrule
+Preconditions & The actor is signed in as an administrator. \\ \midrule
+Postconditions (success) & The device is registered, updated, disabled or retired, and the action is audited. \\ \bottomrule
+\end{tabularx}
+\ucflow{Main flow}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The Admin registers a device with its site, location, responsible person and allowed categories.
+\item The server shows the device’s secret key once, to be entered in the device.
+\item After testing, the Admin activates the device and switches test mode off.
+\item The list shows which devices are online, with their battery, signal and faults.
+\end{enumerate}
+\ucflow{Alternate flow --- lost or faulty device}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item The Admin issues a new key (the old one keeps working for 24 hours), disables the device so that its requests are refused, or retires it, keeping its history.
+\end{enumerate}
+\ucflow{Alternate flow --- device goes silent}
+\begin{enumerate}[nosep,leftmargin=*,label=\textcolor{najdablue}{\bfseries\arabic*.}]
+\item After three minutes without contact it is shown as offline and its responsible person is notified.
 \end{enumerate}
 
 \Needspace{16\baselineskip}

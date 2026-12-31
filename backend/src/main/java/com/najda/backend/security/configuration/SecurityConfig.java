@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -21,10 +22,13 @@ public class SecurityConfig {
 
     private final FirebaseTokenAuthFilter firebaseTokenAuthFilter;
     private final CorsProperties corsProperties;
+    private final ApiAuthenticationEntryPoint authenticationEntryPoint;
 
-    public SecurityConfig(FirebaseTokenAuthFilter firebaseTokenAuthFilter, CorsProperties corsProperties) {
+    public SecurityConfig(FirebaseTokenAuthFilter firebaseTokenAuthFilter, CorsProperties corsProperties,
+                          ApiAuthenticationEntryPoint authenticationEntryPoint) {
         this.firebaseTokenAuthFilter = firebaseTokenAuthFilter;
         this.corsProperties = corsProperties;
+        this.authenticationEntryPoint = authenticationEntryPoint;
     }
 
     @Bean
@@ -32,6 +36,9 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> {})
+            // Every request carries its own token: no server-side session is needed or created.
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(errors -> errors.authenticationEntryPoint(authenticationEntryPoint))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
@@ -46,16 +53,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/status").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/legal/documents/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/app/version").permitAll()
-                .requestMatchers("/api/devices/sensor-report").permitAll() // device-key auth, not Firebase -- see below
-                // STOMP handshake carries no Bearer token the way a normal
-                // REST call does -- FirebaseTokenAuthFilter simply finds
-                // nothing to authenticate and passes through harmlessly,
-                // but authorizeHttpRequests was rejecting the handshake
-                // before it ever got that far. Per-user auth for messages
-                // sent over the socket, if ever needed, is a separate
-                // concern from the transport-level handshake itself.
+                // A browser cannot send a Bearer token with the handshake: the token is checked in the STOMP CONNECT
+                // frame instead, before anything can be subscribed to (see StompAccessInterceptor).
                 .requestMatchers("/ws/**").permitAll()
-                .requestMatchers("/api/devices/sensor-report").permitAll() // device-key auth, not Firebase -- see below
                 .anyRequest().authenticated())
             .addFilterBefore(firebaseTokenAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

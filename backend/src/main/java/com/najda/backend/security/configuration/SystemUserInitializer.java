@@ -26,13 +26,18 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
-//import org.springframework.context.annotation.DependsOn;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+/**
+ * Demo accounts, one or more per role, each linked to a test facility. Switch them off with
+ * {@code TEST_ACCOUNTS_ENABLED=false} wherever real people use the system; accounts already created stay until an
+ * admin disables them.
+ */
 @Component
 @Order(2)
-//@DependsOn("systemRoleInitializer")
+@ConditionalOnProperty(name = "najda.test-accounts.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class SystemUserInitializer implements CommandLineRunner {
 

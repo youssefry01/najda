@@ -46,6 +46,7 @@ const selectClass =
   "w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-md text-sm";
 
 export default function RegisterForm() {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("auth.register");
   const tErrors = useTranslations("auth.errors");
   const router = useRouter();
@@ -229,21 +230,21 @@ export default function RegisterForm() {
             {t("continueWithGoogle")}
           </button>
           <p className="mt-2 text-sm text-center text-slate-500 dark:text-slate-400">
-            By continuing with Google, you agree to our{" "}
+            {tLabel("googleAgreement")}{" "}
             <Link
               href="/terms"
               target="_blank"
               className="text-blue-600 dark:text-blue-400 hover:underline"
             >
-              Terms of Service
+              {tLabel("terms")}
             </Link>{" "}
-            and{" "}
+            {tLabel("and")}{" "}
             <Link
               href="/privacy"
               target="_blank"
               className="text-blue-600 dark:text-blue-400 hover:underline"
             >
-              Privacy Policy
+              {tLabel("privacy")}
             </Link>
             .
           </p>

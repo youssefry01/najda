@@ -63,7 +63,7 @@ export default function MyActiveIncidentPanel({ incident }: { incident: Incident
   return (
     <div className="flex flex-col gap-5">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-        {tIncident("incidentLabel", { id: incident.id })} -- {tStatus(incident.status)}
+        {tIncident("incidentLabel", { id: incident.id })} · {tStatus(incident.status)}
       </p>
 
       <ResponderTracking responders={responders} latitude={incident.latitude} longitude={incident.longitude} />

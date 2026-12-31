@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 import type { HospitalTransfer } from "@/types/hospitalTransfer";
 
 /** Every hospital transfer of one incident (dispatch and admin only), live. */

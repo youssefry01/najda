@@ -10,6 +10,7 @@ import { LANGUAGES } from "@/lib/locale/languages";
 import { MENU_ITEM } from "./styles";
 
 export default function LanguageSwitcher( { dropdownAbove = false }: { dropdownAbove?: boolean }) {
+  const tLabel = useTranslations("labels");
   const tLanguage = useTranslations("language");
   const router = useRouter();
   const locale = useLocale();
@@ -50,7 +51,7 @@ export default function LanguageSwitcher( { dropdownAbove = false }: { dropdownA
           if (value === null) return;
           switchTo(LANGUAGES[value].id);
         }}
-        placeholder={locale === "en" ? "Select Language" : "اختر اللغة"}
+        placeholder={locale === "en" ? tLabel("selectLanguage") : "اختر اللغة"}
         searchPlaceholder={locale === "en" ? "Search…" : "ابحث…"}
       />
     </div>

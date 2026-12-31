@@ -6,6 +6,8 @@ export interface HospitalTransfer {
   incidentId: number;
   /** Optional: when "OTHER", the reporter's medical profile never applies to this patient. */
   reportedFor?: ReportedFor;
+  /** When the ambulance reached the hospital; null while it is on its way. */
+  arrivedAt: string | null;
   hospitalId: number | null;
   hospitalName: string | null;
   destinationNameFreetext: string | null;

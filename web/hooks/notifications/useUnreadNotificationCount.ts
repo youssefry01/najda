@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
 import useAuth from "@/hooks/auth/useAuth";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 
 /**
  * The number on the bell. Kept live: the backend nudges /topic/users/{id}/notifications

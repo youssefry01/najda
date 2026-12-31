@@ -10,7 +10,7 @@ export default function RegisterPage() {
 
   return (
     <AuthGuard redirectIfAuthenticated redirectPath={getRoleHome(user?.roleName)}>
-      <RegisterForm />
+      <main><RegisterForm /></main>
     </AuthGuard>
   );
 }

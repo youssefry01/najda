@@ -68,7 +68,7 @@ public class ChatServiceImpl implements ChatService {
         chatMessageRepository.save(message);
 
         ChatMessageResponse response = toResponse(message);
-        chatEventPublisher.publishMessage(incidentId, response);
+        chatEventPublisher.notifyChatChanged(incidentId);
         notificationPublisher.chatMessage(incident, message.getSender());
         return response;
     }
@@ -85,7 +85,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private void requireCanRead(Long userId, Incident incident) {
-        if (incident.getCitizen().getId().equals(userId)) return;
+        if (incident.isReportedBy(userId)) return;
 
         User caller = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -100,7 +100,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private void requireMember(Long userId, Incident incident) {
-        if (incident.getCitizen().getId().equals(userId)) {
+        if (incident.isReportedBy(userId)) {
             return;
         }
 
@@ -125,7 +125,7 @@ public class ChatServiceImpl implements ChatService {
 
     @SuppressWarnings("null")
     private User requireSender(Long userId, Incident incident) {
-        if (incident.getCitizen().getId().equals(userId)) {
+        if (incident.isReportedBy(userId)) {
             return incident.getCitizen();
         }
 

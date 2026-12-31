@@ -8,6 +8,11 @@
 \bottomrule\endlastfoot
 POST /\allowbreak{}api/\allowbreak{}incidents & Submit a report (idempotent) & citizen roles\\
 GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}mine; GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\} & Own incidents; one incident & any (scoped)\\
+POST /\allowbreak{}api/\allowbreak{}phone-reports; PUT /\allowbreak{}api/\allowbreak{}phone-reports/\allowbreak{}\{id\} & File or correct a report for a caller & D, A, SA\\
+GET /\allowbreak{}api/\allowbreak{}phone-reports/\allowbreak{}nearby; GET .../\allowbreak{}address-search & Open incidents near a point; search an address & D, A, SA\\
+POST /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\}/\allowbreak{}take, /\allowbreak{}take-over, /\allowbreak{}release & Responsibility for an incident & D, A, SA\\
+GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\}/\allowbreak{}timeline & Everything that happened to an incident & D, A, SA\\
+PUT/\allowbreak{}DELETE /\allowbreak{}api/\allowbreak{}dispatchers/\allowbreak{}online & The console reports that it is open or closed & D, A, SA\\
 PATCH /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\}/\allowbreak{}injured-count & Update injured count & owner\\
 POST /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\}/\allowbreak{}cancel & Cancel with reason & owner\\
 GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}queue; GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}active & Open queue; active list & D, A, SA\\

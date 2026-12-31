@@ -35,3 +35,4 @@ jobs:
           mkdir -p env
           touch .env.local .env.test .env.production
       - run: flutter analyze --no-fatal-infos
+      - run: flutter test

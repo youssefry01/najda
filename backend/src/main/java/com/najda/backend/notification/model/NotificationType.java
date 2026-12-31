@@ -16,6 +16,9 @@ public enum NotificationType {
     INCIDENT_CANCELLED_BY_CITIZEN(false),
     MISSION_REJECTED(true),
     MISSION_WITHDRAWN(false),
+    /** The dispatcher handling an incident went offline: someone else must take it now. */
+    INCIDENT_UNATTENDED(true),
+    INCIDENT_TAKEN_OVER(false, true),
     APPLICATION_SUBMITTED(false),
 
     // --- responders ---

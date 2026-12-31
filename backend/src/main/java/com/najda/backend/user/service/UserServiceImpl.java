@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.List;
 import java.util.Map;
@@ -133,21 +132,7 @@ public class UserServiceImpl implements UserService {
         User targetUser = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        User caller = (User) auth.getPrincipal();
-
-        boolean isSelf = caller.getId().equals(targetUser.getId());
-        boolean callerIsSuperAdmin = caller.getRole() != null
-                && caller.getRole().getRoleName().equalsIgnoreCase("SUPER_ADMIN");
-        boolean targetIsSuperAdmin = targetUser.getRole() != null
-                && targetUser.getRole().getRoleName().equalsIgnoreCase("SUPER_ADMIN");
-
-        // Consistent with the role/enable rules: a plain ADMIN cannot modify a
-        // SUPER_ADMIN account at all -- including their profile fields --
-        // unless they're editing their own account.
-        if (targetIsSuperAdmin && !isSelf && !callerIsSuperAdmin) {
-            throw new AccessDeniedException("Admins cannot modify a SUPER_ADMIN account");
-        }
+        requireMayManage(targetUser);
 
         if (request.firstName() != null && !request.firstName().isBlank()) {
             targetUser.setFirstName(request.firstName());
@@ -166,6 +151,26 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(targetUser);
     }
 
+    /**
+     * A plain ADMIN can never touch a SUPER_ADMIN account. Every administrative action goes through this: changing
+     * the email or issuing a password link would otherwise be enough to take the account over.
+     */
+    private void requireMayManage(User target) {
+        User caller = currentUser();
+        boolean isSelf = caller.getId().equals(target.getId());
+        if (isSuperAdmin(target) && !isSelf && !isSuperAdmin(caller)) {
+            throw new AccessDeniedException("Admins cannot modify a SUPER_ADMIN account");
+        }
+    }
+
+    private static User currentUser() {
+        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    }
+
+    private static boolean isSuperAdmin(User user) {
+        return user.getRole() != null && user.getRole().getRoleName().equalsIgnoreCase("SUPER_ADMIN");
+    }
+
     /** Disabling or re-enabling staff can leave their facility without anyone to receive its work, or give it someone. */
     private void refreshRegistrationOf(User user) {
         if (user.getFacility() != null) facilityService.refreshRegistered(user.getFacility().getId());
@@ -175,6 +180,7 @@ public class UserServiceImpl implements UserService {
     public User updateFacility(Long userId, Long facilityId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        requireMayManage(user);
 
         String roleName = user.getRole() != null ? user.getRole().getRoleName() : null;
         if (roleName == null || !RoleFacilityPolicy.allowsFacility(roleName)) {
@@ -213,12 +219,18 @@ public class UserServiceImpl implements UserService {
     public User adminOverrideEmail(Long userId, String newEmail) throws FirebaseAuthException {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        requireMayManage(user);
+        if (newEmail == null || newEmail.isBlank()) {
+            throw new IllegalArgumentException("An email address is required");
+        }
 
         UserRecord.UpdateRequest updateRequest =
                 new UserRecord.UpdateRequest(user.getFirebaseUid()).setEmail(newEmail);
         FirebaseAuth.getInstance().updateUser(updateRequest); // still resets emailVerified to false
 
+        String previousEmail = user.getEmail();
         user.setEmail(newEmail);
+        audit("ADMIN_OVERRIDE_EMAIL", user.getId(), "Email changed from '" + previousEmail + "' to '" + newEmail + "'");
         return userRepository.save(user);
     }
 
@@ -300,7 +312,8 @@ public class UserServiceImpl implements UserService {
         targetUser.setProfileCompleted(profileCompletionEvaluator.isComplete(targetUser));
         userRepository.save(targetUser);
 
-        writeAuditLog(targetUser.getId(), previousPhone, newPhone);
+        audit("ADMIN_OVERRIDE_PHONE", targetUser.getId(), "Phone changed from '" + previousPhone + "' to '" + newPhone
+                + "' by SUPER_ADMIN override (no OTP re-verification)");
 
         return targetUser;
     }
@@ -310,6 +323,7 @@ public class UserServiceImpl implements UserService {
     public User adminSetPhoneVerified(User actor, Long userId, boolean verified, String note) throws FirebaseAuthException {
         User target = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        requireMayManage(target);
 
         if (verified) {
             if (target.getPhone() == null || target.getPhone().isBlank()) {
@@ -376,6 +390,7 @@ public class UserServiceImpl implements UserService {
         if (user.getEmail() == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "User has no email on file"));
         }
+        requireMayManage(user);
 
         try {
             UserRecord firebaseUser = FirebaseAuth.getInstance().getUser(user.getFirebaseUid());
@@ -389,6 +404,7 @@ public class UserServiceImpl implements UserService {
             }
 
             String resetLink = FirebaseAuth.getInstance().generatePasswordResetLink(user.getEmail());
+            audit("ADMIN_PASSWORD_RESET_LINK", user.getId(), "Password reset link issued");
             return ResponseEntity.ok(Map.of("passwordResetLink", resetLink));
 
         } catch (Exception e) {
@@ -403,20 +419,9 @@ public class UserServiceImpl implements UserService {
             return ResponseEntity.status(404).body(Map.of("error", "User does not exist"));
         }
 
-        boolean targetIsSuperAdmin = user.getRole() != null
-                && user.getRole().getRoleName().equalsIgnoreCase("SUPER_ADMIN");
+        requireMayManage(user);
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        User caller = (User) auth.getPrincipal();
-        boolean callerIsSuperAdmin = caller.getRole() != null
-                && caller.getRole().getRoleName().equalsIgnoreCase("SUPER_ADMIN");
-
-        if (targetIsSuperAdmin && !callerIsSuperAdmin) {
-            return ResponseEntity.status(403)
-                    .body(Map.of("error", "Admins cannot disable a SUPER_ADMIN account"));
-        }
-
-        if (targetIsSuperAdmin) {
+        if (isSuperAdmin(user)) {
             long enabledSuperAdmins = userRepository
                     .countByRole_RoleNameIgnoreCaseAndEnabledTrue("SUPER_ADMIN");
             if (enabledSuperAdmins <= 1) {
@@ -429,6 +434,7 @@ public class UserServiceImpl implements UserService {
         user.setDeletedAt(java.time.Instant.now());
         userRepository.save(user);
         refreshRegistrationOf(user);
+        audit("USER_DISABLED", user.getId(), "Account disabled");
 
         userEventPublisher.notifyUsersChanged();
 
@@ -437,21 +443,18 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public ResponseEntity<?> enableUser(Long userId) {
-        // Caller must be ADMIN or SUPER_ADMIN -- enforced at the controller
-        // via @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')").
-        // No special guard needed here -- re-enabling is never the action that
-        // can leave the system without a SUPER_ADMIN.
-
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) {
             return ResponseEntity.status(404)
                     .body(Map.of("error", "User does not exist"));
         }
+        requireMayManage(user);
 
         user.setEnabled(true);
         user.setDeletedAt(null);
         userRepository.save(user);
         refreshRegistrationOf(user);
+        audit("USER_ENABLED", user.getId(), "Account re-enabled");
 
         userEventPublisher.notifyUsersChanged();
 
@@ -477,17 +480,12 @@ public class UserServiceImpl implements UserService {
                 new UserRecord.UpdateRequest(user.getFirebaseUid()).setPhoneNumber(null));
     }
 
-    private void writeAuditLog(Long targetUserId, String previousPhone, String newPhone) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        User actor = (User) auth.getPrincipal();
-
-        AuditLog log = new AuditLog();
-        log.setActorUserId(actor.getId());
-        log.setAction("ADMIN_OVERRIDE_PHONE");
-        log.setTargetUserId(targetUserId);
-        log.setDetails("Phone changed from '" + previousPhone + "' to '" + newPhone
-                + "' by SUPER_ADMIN override (no OTP re-verification)");
-
-        auditLogRepository.save(log);
+    private void audit(String action, Long targetUserId, String details) {
+        AuditLog entry = new AuditLog();
+        entry.setActorUserId(currentUser().getId());
+        entry.setAction(action);
+        entry.setTargetUserId(targetUserId);
+        entry.setDetails(details);
+        auditLogRepository.save(entry);
     }
 }

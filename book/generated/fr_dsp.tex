@@ -20,4 +20,12 @@
 \textbf{FR-DSP-12} & A caller’s trust is assessed from recent history with decay (30-day half-life, 120-day window). The harshest automatic effect is a 10-minute wait between reports with the emergency numbers shown; reports are never refused outright. & Must & Backend\\
 \textbf{FR-DSP-13} & An Admin sees a review list of callers whose trust tier warrants attention. & Should & Web\\
 \textbf{FR-DSP-14} & A Super Admin can delete an incident. & Could & Web\\
+\textbf{FR-DSP-15} & A dispatcher can file a report for a person who calls by phone: caller name and number, category, description, injured count and location (address search, map pin or pasted coordinates). Filing is idempotent. & Must & Web\\
+\textbf{FR-DSP-16} & While filing, the dispatcher sees open incidents within 1 km, so that the same event is not filed twice, and can correct a phone report while it is open. & Should & Web\\
+\textbf{FR-DSP-17} & An open incident has at most one responsible dispatcher (its owner). A dispatcher takes a free incident, files it, or becomes its owner by acting on it; two dispatchers can never take it together. & Must & Web\\
+\textbf{FR-DSP-18} & Only the owner acts on an incident; colleagues watch it live. A colleague can take it over with a reason, which the previous owner is told, and the owner can release it. & Must & Web\\
+\textbf{FR-DSP-19} & If the owner’s console goes silent, the incident returns to the shared queue and the other dispatchers are alerted urgently. & Must & Backend\\
+\textbf{FR-DSP-20} & Every step of an incident is kept in a permanent timeline with who did it and when. Entries cannot be edited or deleted one by one. & Must & Web\\
+\textbf{FR-DSP-21} & The console gives a sound and a browser notification for new incidents, and a repeated sound while one waits too long. & Should & Web\\
+\textbf{FR-DSP-22} & One to two minutes after a report, the AI service adds an urgency per service, the words it is based on and questions for the dispatcher to ask. It is advice only, and is retried if the service is unavailable. & Should & Backend\\
 \end{longtable}}

@@ -11,12 +11,16 @@
 \textbf{One-time reset link for employees} & No password is ever shown, e-mailed or shared; the temporary password exists only because the identity provider requires one.\\
 \textbf{Idempotent report submission with a client request id} & A report may be sent twice by a flaky network; the second must never create a second emergency.\\
 \textbf{Pessimistic lock on unit assignment, optimistic versions elsewhere} & Double-booking a unit is the costliest race in dispatch; contention on other rows is rare, so versions are cheaper.\\
+\textbf{One owner per incident, taken explicitly} & With several dispatchers, shared responsibility means nobody is responsible. One visible owner, an explicit take-over and automatic release keep an incident from being handled twice or forgotten.\\
+\textbf{Live messages without data} & Channels are shared by many roles. Sending only “something changed” keeps every permission check in one place, the REST API.\\
+\textbf{HTTPS backup for the live channel} & Some networks and browser extensions block WebSockets; an emergency console must keep working there.\\
+\textbf{Phone reports as ordinary incidents} & A caller gets the same queue, units, hospital handoff and history as a user of the app, with no second workflow to maintain.\\
 \textbf{Side effects after commit} & A notification or live update for an action that rolled back would mislead people in an emergency.\\
 \textbf{Caller trust slows but never blocks} & An emergency line that can refuse a caller can cost a life; abuse is handled by delay, human verdicts and manual suspension.\\
 \textbf{Medical profile: consent, role attachment, audit, fail-closed} & The data is sensitive and valuable only to those treating the patient; every read must be explainable afterwards.\\
 \textbf{Direct-to-storage uploads with signed URLs} & Large media never loads the API, and the bucket stays private.\\
 \textbf{Notification inbox plus push} & The inbox is the reliable record; push is a best-effort alert that is allowed to fail.\\
-\textbf{Separate AI model service} & Models are versioned artifacts with a strict input contract and can be rolled forward or back without redeploying the API; the service stays on the internal network.\\
+\textbf{Separate AI service with fixed rules} & The language model only finds facts and quotes; plain, reviewable rules decide the urgency. The service can change without redeploying the API, and only the backend may call it, with a key.\\
 \textbf{Flyway baseline with entity validation} & The schema is reviewable and reproducible, and drift between code and database fails at start-up.\\
 \textbf{Flutter for the mobile app} & One cross-platform code base with a mature location, map and push ecosystem.\\
 \end{longtable}}

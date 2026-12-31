@@ -30,7 +30,7 @@ public interface IncidentService {
 
     IncidentResponse updateInjuredCount(Long callerId, Long incidentId, Integer injuredCount);
 
-    /** Citizen-only. Allowed until a unit has arrived on scene. Requires a reason category
+    /** The citizen who reported it, or dispatch for a phone report. Allowed until a unit has arrived on scene. Requires a reason category
         (plus text for OTHER), and stands down any unit that was offered or already heading out. */
     IncidentResponse cancel(Long citizenId, Long incidentId, CancellationCategory category, String details);
 

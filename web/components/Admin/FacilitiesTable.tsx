@@ -23,6 +23,7 @@ type RegisteredFilter = (typeof REGISTERED_FILTERS)[number];
 const PAGE_SIZE = 25;
 
 export default function FacilitiesTable() {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("admin.facilities");
   const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");
@@ -99,14 +100,14 @@ export default function FacilitiesTable() {
         </button>
       </div>
       {backfillAddresses.isError && (
-        <p className="text-xs text-red-600 dark:text-red-400">{backfillAddresses.error instanceof Error ? backfillAddresses.error.message : "Couldn't start backfill."}</p>
+        <p className="text-xs text-red-600 dark:text-red-400">{backfillAddresses.error instanceof Error ? backfillAddresses.error.message : tLabel("backfillError")}</p>
       )}
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }} placeholder="Search facilities..." className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100" />
+          <div className="relative min-w-56 flex-1">
+            <Search className="absolute inset-s-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }} placeholder={tLabel("searchFacilities")} className="w-full ps-9 pe-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <FilterChip active={typeFilter === "all"} onClick={() => { setTypeFilter("all"); setPage(0); }}>{tCommon("all")}</FilterChip>
@@ -146,9 +147,9 @@ export default function FacilitiesTable() {
         </div>
 
         {loading ? (
-          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">Facilities {tCommon("loading")}…</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("facilities")} {tCommon("loading")}…</p>
         ) : filtered.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">No facilities match.</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("noFacilities")}</p>
         ) : (
           <div className="lg:flex lg:h-140">
             {/* Table panel — always rendered on lg+ (split view); below lg, shown only when the toggle is on "table" */}
@@ -156,12 +157,12 @@ export default function FacilitiesTable() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      <th className="px-4 py-3 font-medium">Name</th>
-                      <th className="px-4 py-3 font-medium">Type</th>
-                      <th className="px-4 py-3 font-medium">Coordinates</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
-                      <th className="px-4 py-3 font-medium text-right">Actions</th>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      <th className="px-4 py-3 font-medium">{tLabel("name")}</th>
+                      <th className="px-4 py-3 font-medium">{tLabel("type")}</th>
+                      <th className="px-4 py-3 font-medium">{tLabel("coordinates")}</th>
+                      <th className="px-4 py-3 font-medium">{tLabel("status")}</th>
+                      <th className="px-4 py-3 font-medium text-end">{tLabel("actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -175,8 +176,8 @@ export default function FacilitiesTable() {
                         <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{f.name}</td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{tEnums(`facilityType.${f.facilityType}`)}</td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}</td>
-                        <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${f.registered ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{f.registered ? "Registered" : "Unregistered"}</span></td>
-                        <td className="px-4 py-3 text-right"><button type="button" onClick={() => setEditing(f)} className="text-xs font-medium cursor-pointer text-blue-600 dark:text-blue-400 hover:underline">Edit</button></td>
+                        <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${f.registered ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{f.registered ? tLabel("registered") : tLabel("unregistered")}</span></td>
+                        <td className="px-4 py-3 text-end"><button type="button" onClick={() => setEditing(f)} className="text-xs font-medium cursor-pointer text-blue-600 dark:text-blue-400 hover:underline">{tLabel("edit")}</button></td>
                       </tr>
                     ))}
                   </tbody>

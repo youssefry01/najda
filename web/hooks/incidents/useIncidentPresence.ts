@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 import type { IncidentViewer } from "@/types/incident";
 
 const HEARTBEAT_MS = 15_000;

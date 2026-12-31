@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../core/l10n/enum_labels.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/map/map_markers.dart';
+import '../../core/routing/route_cache.dart';
 import '../../core/routing/route_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
@@ -84,10 +85,16 @@ class _MissionRouteMapState extends ConsumerState<MissionRouteMap> {
       '${m.latitude.toStringAsFixed(4)},${m.longitude.toStringAsFixed(4)},${m.color}',
   ].join('|');
 
-  /// Latest own driving route (set from build) and a small cache for teammates, keyed by
-  /// coordinates rounded to ~100 m so live movement does not hammer the routers.
+  /// Latest own driving route (set from build). While the unit moves, the last route to the same destination stays
+  /// on the map until the next one arrives.
   DrivingRoute? _ownRoute;
-  final Map<RouteQuery, DrivingRoute?> _teammateRoutes = {};
+  LatLng? _ownRouteDestination;
+
+  /// Teammates' routes, keyed by coordinates rounded to ~100 m so live movement does not hammer the routers.
+  late final RouteCache _teammateRoutes = RouteCache(
+    fetch: (query) => ref.read(drivingRouteProvider(query).future),
+    onRetry: () => unawaited(_redraw()),
+  );
 
   double? get _fromLat => widget.unitLatitude ?? widget.facilityLatitude;
   double? get _fromLng => widget.unitLongitude ?? widget.facilityLongitude;
@@ -123,6 +130,7 @@ class _MissionRouteMapState extends ConsumerState<MissionRouteMap> {
   @override
   void dispose() {
     _disposed = true;
+    _teammateRoutes.dispose();
     super.dispose();
   }
 
@@ -138,15 +146,7 @@ class _MissionRouteMapState extends ConsumerState<MissionRouteMap> {
       toLng: widget.destinationLongitude,
       toLat: widget.destinationLatitude,
     );
-    if (!_teammateRoutes.containsKey(query)) {
-      if (_teammateRoutes.length > 40) _teammateRoutes.clear();
-      try {
-        _teammateRoutes[query] = await ref.read(drivingRouteProvider(query).future);
-      } catch (_) {
-        _teammateRoutes[query] = null;
-      }
-    }
-    final route = _teammateRoutes[query];
+    final route = await _teammateRoutes.get(query);
     return route == null ? [origin, _destination] : _toLatLngs(route);
   }
 
@@ -324,7 +324,11 @@ class _MissionRouteMapState extends ConsumerState<MissionRouteMap> {
     final routeState = query != null
         ? ref.watch(drivingRouteProvider(query))
         : null;
-    _ownRoute = routeState?.value;
+    final newRoute = routeState?.value;
+    if (newRoute != null || _ownRouteDestination != _destination) {
+      _ownRoute = newRoute;
+      _ownRouteDestination = _destination;
+    }
     final driving = _mode == _RouteMode.driving;
     final routeLoading = driving && routeState != null && routeState.isLoading;
     final routeFailed =

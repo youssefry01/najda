@@ -1,5 +1,6 @@
 "use client";
 
+import { useRelativeTime } from "@/hooks/shared/useRelativeTime";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,7 +11,7 @@ import MyActiveIncidentPanel from "./MyActiveIncidentPanel";
 import { useMyIncidents } from "@/hooks/incidents/useMyIncidents";
 import { useKycStatus } from "@/hooks/kyc/useKyc";
 import VerifyAccountPanel from "@/components/Kyc/VerifyAccountPanel";
-import { categoryLabel, incidentStatusLabel, relativeTime } from "@/lib/dispatch/format";
+import { categoryLabel, incidentStatusLabel } from "@/lib/dispatch/format";
 import { LANGUAGES } from "@/lib/locale/languages";
 
 const ACTIVE_STATUSES = ["NEW", "AI_PROCESSED", "DISPATCHER_REVIEW", "ASSIGNED", "IN_PROGRESS"];
@@ -20,6 +21,7 @@ const STAGE_KEY = "najda-emergency-stage";
 type Stage = "initial" | "confirmation";
 
 export default function EmergencyFeed({ user }: { user: User | null }) {
+  const relativeTime = useRelativeTime();
   const t = useTranslations("emergencyFeed");
   const tEnums = useTranslations("enums");
   const { data: myIncidents } = useMyIncidents();
@@ -62,7 +64,7 @@ export default function EmergencyFeed({ user }: { user: User | null }) {
   return (
     <div className="bg-white dark:bg-slate-950 md:py-8 transition-colors" dir={dir}>
       <div className="flex flex-col w-full mx-auto my-4 lg:my-0 max-w-5xl px-4 2xl:px-0">
-        <div className="min-h-screen w-full bg-white dark:bg-[#0d0d0e] flex flex-col transition-colors">
+        <div className="min-h-screen w-full bg-white dark:bg-slate-950 flex flex-col transition-colors">
           {activeIncident ? (
             <MyActiveIncidentPanel incident={activeIncident} />
           ) : user && (contactBlocked || kycBlocked) ? (

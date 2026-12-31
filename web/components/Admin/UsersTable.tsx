@@ -39,6 +39,7 @@ function VerifiedIcon({ verified, label }: { verified: boolean; label: string })
   );
 }
 export default function UsersTable() {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("admin.users");
   const tRole = useTranslations("enums.role");
   const tCommon = useTranslations("common");
@@ -70,14 +71,14 @@ export default function UsersTable() {
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <div className="relative min-w-56 flex-1">
+          <Search className="absolute inset-s-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, or phone..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            placeholder={tLabel("searchUsers")}
+            className="w-full ps-9 pe-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
           />
         </div>
 
@@ -104,25 +105,25 @@ export default function UsersTable() {
       </div>
 
       {isLoading ? (
-        <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">Users {tCommon("loading")}…</div>
+        <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">{tLabel("users")} {tCommon("loading")}…</div>
       ) : isError ? (
         <div className="p-10 text-center text-sm text-red-600 dark:text-red-400">
-          {error instanceof Error ? error.message : "Couldn't load users."}
+          {error instanceof Error ? error.message : tLabel("loadUsersError")}
         </div>
       ) : users.length === 0 ? (
-        <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">No users match your search.</div>
+        <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">{tLabel("noUsers")}</div>
       ) : (
         <>
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium">Role</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-3 font-medium">{tLabel("name")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("email")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("phone")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("role")}</th>
+                  <th className="px-4 py-3 font-medium">{tLabel("status")}</th>
+                  <th className="px-4 py-3 font-medium text-end">{tLabel("actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -139,7 +140,7 @@ export default function UsersTable() {
                 key={u.id}
                 type="button"
                 onClick={() => setSelectedUserId(u.id)}
-                className="w-full text-left p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                className="w-full text-start p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-medium text-slate-900 dark:text-slate-100 truncate">
@@ -191,6 +192,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
 }
 
 function UserRow({ user, onView }: { user: User; onView: () => void }) {
+  const tLabel = useTranslations("labels");
   const tRole = useTranslations("enums.role");
   
   return (
@@ -204,14 +206,14 @@ function UserRow({ user, onView }: { user: User; onView: () => void }) {
       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
         <span className="inline-flex items-center gap-1.5">
           {user.email}
-          <VerifiedIcon verified={user.emailVerified} label="Email" />
+          <VerifiedIcon verified={user.emailVerified} label={tLabel("email")} />
         </span>
       </td>
       <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
         {user.phone ? (
           <span className="inline-flex items-center gap-1.5">
-            {user.phone}
-            <VerifiedIcon verified={user.phoneVerified} label="Phone" />
+            <span dir="ltr">{user.phone}</span>
+            <VerifiedIcon verified={user.phoneVerified} label={tLabel("phone")} />
           </span>
         ) : (
           "—"
@@ -230,16 +232,16 @@ function UserRow({ user, onView }: { user: User; onView: () => void }) {
               : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
           }`}
         >
-          {user.enabled ? "Active" : "Disabled"}
+          {user.enabled ? tLabel("active") : tLabel("disabled")}
         </span>
       </td>
-      <td className="px-4 py-3 text-right">
+      <td className="px-4 py-3 text-end">
         <button
           type="button"
           onClick={onView}
           className="px-3 py-1.5 text-xs font-medium cursor-pointer text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-md transition-colors"
         >
-          View
+          {tLabel("view")}
         </button>
       </td>
     </tr>

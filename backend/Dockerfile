@@ -28,8 +28,9 @@ USER spring:spring
 WORKDIR /app
 COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
 
-# Override from compose (BACKEND_JAVA_OPTS). 75% of the container's memory suits a dedicated container.
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# Sized for a 512 MB container (Render's free plan): the heap gets half, because threads, classes and compiled code
+# need about 200 MB outside it. With more memory raise it, e.g. compose sets 75% through BACKEND_JAVA_OPTS.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:ReservedCodeCacheSize=64m"
 
 EXPOSE 8080
 

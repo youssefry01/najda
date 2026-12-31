@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import '../utils/clean_url.dart';
 import 'flavor.dart';
 
 /// Thrown at startup when the flavor's env file is missing values. Caught in
@@ -108,9 +109,9 @@ class AppConfig {
 
     return AppConfig(
       flavor: flavor,
-      apiBaseUrl: apiBaseUrl.replaceAll(RegExp(r'/+$'), ''),
-      webAppUrl: webAppUrl.replaceAll(RegExp(r'/+$'), ''),
-      wsUrl: wsUrl,
+      apiBaseUrl: cleanUrl(apiBaseUrl),
+      webAppUrl: cleanUrl(webAppUrl),
+      wsUrl: cleanUrl(wsUrl),
       firebase: firebase,
       googleWebClientId: googleWebClientId,
       googleIosClientId: googleIosClientId,

@@ -9,8 +9,9 @@
 \textbf{Firebase Authentication} & Identity provider: e-mail/\allowbreak{}password, Google and phone verification; issues the ID tokens the API verifies; carries the role as a custom claim.\\
 \textbf{Firebase Cloud Messaging} & Delivers push notifications to Android and web clients.\\
 \textbf{Supabase Storage} & Private object store for evidence media and responder-application documents, accessed only through short-lived signed URLs.\\
-\textbf{OpenRouter (LLM)} & Language-model API used for report priority classification and duplicate-report detection.\\
-\textbf{AI Model Service} & Internal FastAPI service that hosts versioned prediction models behind an API key (see \cref{sec:ai-components}).\\
+\textbf{OpenRouter (LLM)} & Language-model API used for the first priority of a report, duplicate-report detection, and transcribing or describing attached media.\\
+\textbf{AI Service} & Internal FastAPI service that analyses the text of a report: urgency per service (ambulance, fire, police), the words it is based on, and questions to ask (see \cref{sec:ai-components}).\\
+\textbf{Emergency device} & A registered button, sensor kit or fire-panel connection in a building; raises emergencies and reports its health with signed requests.\\
 \textbf{Didit} & Identity-verification provider; hosts the document-and-selfie check and reports the decision by signed webhook.\\
 \textbf{Brevo} & Sends the registration verification codes by e-mail.\\
 \textbf{Nominatim} & Reverse geocoding of report coordinates and backfilling of facility addresses.\\

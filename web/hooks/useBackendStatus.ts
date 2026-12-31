@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "@/lib/config/backend";
 
 export type BackendStatus = "checking" | "waking" | "degraded" | "unreachable" | "online" | "offline";
 
@@ -26,7 +27,7 @@ const HEALTHY_MS = 60_000;
 async function ping(stop: AbortSignal): Promise<Health> {
   const start = performance.now();
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/status`, {
+    const res = await fetch(`${API_BASE_URL}/api/status`, {
       cache: "no-store",
       signal: AbortSignal.any([stop, AbortSignal.timeout(65_000)]),
     });

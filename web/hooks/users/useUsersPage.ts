@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
 import { flattenPage, type Page, type RawPage } from "@/lib/api/page";
-import { useLiveInvalidation } from "@/hooks/shared/useLiveInvalidation";
+import { useLiveInvalidation } from "@/hooks/live/useLiveInvalidation";
 import type { User } from "@/types/user";
 
 export type UsersPage = Page<User>;

@@ -53,6 +53,7 @@ function MediaTile({
   showTranscripts: boolean;
   onOpen: () => void;
 }) {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("common");
   const { data, isLoading } = useMediaDownloadUrl(media.id);
   const deleteMedia = useDeleteMedia();
@@ -82,7 +83,7 @@ function MediaTile({
 
           {confirming && (
             <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-2 p-2">
-              <p className="text-[11px] text-white text-center">Delete this file?</p>
+              <p className="text-[11px] text-white text-center">{tLabel("deleteFile")}</p>
               <div className="flex gap-1.5">
                 <button
                   type="button"
@@ -107,11 +108,12 @@ function MediaTile({
 }
 
 function MediaPreview({ mediaType, url }: { mediaType: MediaType; url: string }) {
+  const tLabel = useTranslations("labels");
   switch (mediaType) {
     case "PHOTO":
       return (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="Evidence" className="w-full h-full object-cover" />
+        <img src={url} alt={tLabel("evidence")} className="w-full h-full object-cover" />
       );
 
     case "VIDEO":
@@ -141,6 +143,7 @@ function MediaPreview({ mediaType, url }: { mediaType: MediaType; url: string })
 }
 
 function MediaLightbox({ media, showTranscripts, onClose }: { media: IncidentMedia; showTranscripts: boolean; onClose: () => void }) {
+  const tLabel = useTranslations("labels");
   const t = useTranslations("common");
   const { data, isLoading } = useMediaDownloadUrl(media.id);
   const withPanel = showTranscripts && !!media.transcriptStatus;
@@ -160,7 +163,7 @@ function MediaLightbox({ media, showTranscripts, onClose }: { media: IncidentMed
         <div className="flex max-h-full w-full max-w-3xl flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
           {media.mediaType === "PHOTO" ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={data.downloadUrl} alt="Evidence" className={`min-h-0 max-w-full object-contain rounded-md ${maxHeight}`} />
+            <img src={data.downloadUrl} alt={tLabel("evidence")} className={`min-h-0 max-w-full object-contain rounded-md ${maxHeight}`} />
           ) : media.mediaType === "VIDEO" ? (
             <video src={data.downloadUrl} controls autoPlay className={`min-h-0 max-w-full rounded-md ${maxHeight}`} />
           ) : media.mediaType === "AUDIO" ? (

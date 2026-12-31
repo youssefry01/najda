@@ -56,7 +56,8 @@ hospital in one auditable workflow while treating privacy and abuse as first-cla
 \textbf{\ProjectName} (\ProjectFullName) is a complete emergency-response platform that connects all four
 parties in a single workflow. A citizen files a report with one tap. The platform captures the location,
 classifies the report's priority and flags possible duplicates with a language model, and places the report in a
-live queue. A dispatcher reviews the queue and offers the work to the nearest suitable response unit. The unit's
+live queue. Someone without the app can call: a dispatcher then files the report for them, and it follows the same
+path; so does an alarm from an emergency button or fire sensor registered in a building. A dispatcher reviews the queue and offers the work to the nearest suitable response unit. The unit's
 crew accepts, travels, arrives and completes the mission from a mobile app; an ambulance crew additionally selects
 a receiving hospital and streams the patient's vital signs to it during transport. Throughout, the reporter
 follows every step live and can talk to the people responding.
@@ -70,14 +71,14 @@ backend (\cref{fig:intro-context}):
   \item a \textbf{Next.js web console} for every role, and the main workspace of dispatchers, hospital staff,
         facility managers and administrators;
   \item a \textbf{Spring Boot API} that enforces every business rule and persists to PostgreSQL, supported by a
-        separately deployable \textbf{AI model service} and by managed services for identity, storage, messaging,
+        separately deployable \textbf{AI service} and by managed services for identity, storage, messaging,
         identity verification and maps.
 \end{itemize}
 
 \diagram{arch_context.png}{\ProjectName{} at a glance: two clients, one backend and the external services it relies on.}{fig:intro-context}
 
-Artificial intelligence plays a deliberately limited role. It \emph{recommends}: it suggests a priority and a possible
-duplicate. A human always decides, and a failure of the AI never affects the handling of a report.
+Artificial intelligence plays a deliberately limited role. It \emph{recommends}: it suggests a priority, a possible
+duplicate and questions to ask. A human always decides, and a failure of the AI never affects the handling of a report.
 
 \section{Project Objectives}
 
@@ -106,12 +107,13 @@ properly equipped response, while remaining safe, private and trustworthy. The s
   \item Identity verification, versioned legal consent, and a citizen medical profile with consent controls.
   \item Emergency reporting for three categories (medical, police, fire), evidence attachments, live tracking,
         chat, history and first-aid guidance.
-  \item Dispatch operations: live queue, AI priority and duplicate suggestion, unit assignment, cancellation,
+  \item Reports filed by a dispatcher for a caller on the phone, and alarms raised by registered emergency devices.
+  \item Dispatch operations: live queue, one responsible dispatcher per incident, a permanent timeline, AI priority and duplicate suggestion, unit assignment, cancellation,
         false-report handling and caller history.
   \item Field operations: shifts with a unit lead and crew, mission lifecycle, live unit location, hospital
         selection and patient-vitals streaming.
   \item Administration: facilities, response units, users and roles, responder applications, guidance content, legal
-        documents; and facility management for one facility's units and staff.
+        documents, emergency devices; and facility management for one facility's units and staff.
   \item Notifications (in-app inbox with push delivery) and platform services (status, update check, support form).
 \end{itemize}
 
@@ -130,7 +132,7 @@ properly equipped response, while remaining safe, private and trustworthy. The s
 \cite{beck2001agile}: each feature is taken in a small vertical slice through database migration, backend rule,
 API, both clients and tests before the next one begins. The database schema is versioned with Flyway and validated
 against the entities when the backend starts, so a code change that disagrees with the schema fails at once rather
-than in production. Continuous integration builds and tests the mobile app and the AI service on every change and
+than in production. Continuous integration builds and tests every part of the system, runs the main workflows in a real browser, and
 produces a signed Android release when a version tag is pushed. The rules that matter most --- caller trust,
 identity-verification policy, webhook verification, one-time-code handling --- are kept in small, pure, unit-tested
 classes (\cref{chap:implementation}).
@@ -141,14 +143,17 @@ The main contributions of this work are:
 
 \begin{itemize}
   \item a \textbf{complete, working platform} that connects citizens, dispatchers, field crews and hospitals, built
-        from a Flutter app, a Next.js console, a Spring Boot API and an AI model service;
+        from a Flutter app, a Next.js console, a Spring Boot API and an AI service;
   \item a set of \textbf{reliability patterns} suited to emergency software: idempotent submission, an offline outbox,
-        after-commit side effects and graceful degradation when an external service fails;
+        after-commit side effects, live updates with an HTTPS backup, and graceful degradation when an external service fails;
   \item a \textbf{privacy-by-design medical-profile model}: standing consent plus per-report choice, access restricted to
         treating roles and open incidents, every read audited and failing closed;
   \item a \textbf{graduated caller-trust policy} that slows repeated abuse without ever refusing a genuine emergency;
-  \item a \textbf{versioned AI model-serving service} with a strict input contract, ready to host clinical models; and
-  \item \textbf{complete engineering documentation}: requirements, 64 use cases, 41 diagrams, a 26-table data
+  \item a \textbf{model of shared dispatch work}: one visible owner per incident, explicit take-over, automatic release
+        when the owner goes offline, and a timeline that cannot be altered;
+  \item an \textbf{explainable AI triage service}, in which a language model only finds facts with exact quotes and fixed,
+        reviewable rules decide the urgency; and
+  \item \textbf{complete engineering documentation}: requirements, 69 use cases, 41 diagrams, a 32-table data
         dictionary, an API reference and a traceability matrix.
 \end{itemize}
 

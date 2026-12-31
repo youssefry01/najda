@@ -29,7 +29,7 @@ export default function SosPanel({ setEmergencyStage }: { setEmergencyStage: Rea
           </div>
           <div className="text-center">
             <p className="font-bold text-sm sm:text-base text-[#b7102a] dark:text-[#ff5c72]">
-              {t("pressToCall")}
+              {t("pressToReport")}
             </p>
           </div>
         </section>

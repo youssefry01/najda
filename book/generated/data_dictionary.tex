@@ -146,6 +146,86 @@ Editable JSON content documents (first-aid guidance).\par\vspace{2pt}
 \textbf{updated\_\allowbreak{}by} & bigint & FK $\rightarrow$ users.id\\
 \end{longtable}}
 
+\subsection*{\code{device\_\allowbreak{}events}}
+Every event a device has sent, with what was done about it. A repeated event id is answered from here.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{id} & bigint & PK\\
+\textbf{device\_\allowbreak{}id} & bigint & FK $\rightarrow$ devices.id; required\\
+\textbf{event\_\allowbreak{}id} & varchar(64) & required; unique per device\\
+\textbf{event\_\allowbreak{}type} & varchar(20) & required; one of BUTTON, AUTO\_\allowbreak{}FIRE, PANEL\_\allowbreak{}ALARM, CANCEL, TEST, PRE\_\allowbreak{}ALARM, TAMPER, PROBE\_\allowbreak{}FAULT, PANEL\_\allowbreak{}FAULT, SENSOR\_\allowbreak{}FAULT\\
+\textbf{category} & varchar(20) & one of MEDICAL, POLICE, FIRE\\
+\textbf{input\_\allowbreak{}id} & integer & \\
+\textbf{triggered\_\allowbreak{}at} & timestamptz & required\\
+\textbf{received\_\allowbreak{}at} & timestamptz & required\\
+\textbf{seq} & bigint & \\
+\textbf{readings} & text & \\
+\textbf{battery\_\allowbreak{}percent} & integer & \\
+\textbf{rssi} & integer & \\
+\textbf{firmware\_\allowbreak{}version} & varchar(40) & \\
+\textbf{outcome} & varchar(30) & required; one of INCIDENT\_\allowbreak{}CREATED, ALREADY\_\allowbreak{}ACTIVE, INCIDENT\_\allowbreak{}CANCELLED, TEST, RECORDED, REJECTED\\
+\textbf{detail} & varchar(200) & \\
+\textbf{incident\_\allowbreak{}id} & bigint & FK $\rightarrow$ incidents.id\\
+\textbf{cancels\_\allowbreak{}event\_\allowbreak{}id} & varchar(64) & \\
+\end{longtable}}
+
+\subsection*{\code{device\_\allowbreak{}health}}
+Latest contact and condition of each device.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{device\_\allowbreak{}id} & bigint & PK; FK $\rightarrow$ devices.id\\
+\textbf{last\_\allowbreak{}seen\_\allowbreak{}at} & timestamptz & required\\
+\textbf{online} & bool & required\\
+\textbf{offline\_\allowbreak{}notified} & bool & required\\
+\textbf{firmware\_\allowbreak{}version} & varchar(40) & \\
+\textbf{battery\_\allowbreak{}percent} & integer & \\
+\textbf{rssi} & integer & \\
+\textbf{uptime\_\allowbreak{}seconds} & bigint & \\
+\textbf{tamper} & bool & required\\
+\textbf{faults} & varchar(200) & required\\
+\textbf{readings} & text & \\
+\textbf{queue\_\allowbreak{}depth} & integer & \\
+\textbf{config\_\allowbreak{}version} & integer & \\
+\end{longtable}}
+
+\subsection*{\code{device\_\allowbreak{}inputs}}
+Names of the buttons and inputs of a device.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{device\_\allowbreak{}id} & bigint & PK; FK $\rightarrow$ devices.id\\
+\textbf{input\_\allowbreak{}id} & integer & PK\\
+\textbf{label} & varchar(100) & required\\
+\end{longtable}}
+
+\subsection*{\code{device\_\allowbreak{}request\_\allowbreak{}nonces}}
+One-time values of recent device requests, kept briefly to refuse replays.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{device\_\allowbreak{}id} & bigint & PK; FK $\rightarrow$ devices.id\\
+\textbf{nonce} & varchar(64) & PK\\
+\textbf{expires\_\allowbreak{}at} & timestamptz & required\\
+\end{longtable}}
+
 \subsection*{\code{first\_\allowbreak{}responder\_\allowbreak{}applications}}
 Citizen applications to become a First Responder and their review outcome.\par\vspace{2pt}
 {\tabfont\rowband
@@ -326,18 +406,30 @@ An emergency report with its location, status, AI priority, cancellation and fal
 \textbf{injured\_\allowbreak{}count} & integer & required\\
 \textbf{share\_\allowbreak{}medical\_\allowbreak{}profile} & bool & required; default false\\
 \textbf{latitude} & double & required\\
-\textbf{location\_\allowbreak{}source} & varchar(255) & required; one of GPS, MANUAL\_\allowbreak{}PIN\\
+\textbf{location\_\allowbreak{}source} & varchar(255) & required; one of GPS, MANUAL\_\allowbreak{}PIN, FIXED\_\allowbreak{}INSTALLATION, DISPATCHER\_\allowbreak{}PIN\\
 \textbf{longitude} & double & required\\
 \textbf{reported\_\allowbreak{}for} & varchar(10) & required; one of SELF, OTHER; default SELF\\
-\textbf{source} & varchar(255) & required; one of CITIZEN\_\allowbreak{}APP, SENSOR\_\allowbreak{}DEVICE\\
+\textbf{source} & varchar(255) & required; one of CITIZEN\_\allowbreak{}APP, SENSOR\_\allowbreak{}DEVICE, PHONE\_\allowbreak{}CALL\\
 \textbf{status} & varchar(255) & required; one of NEW, AI\_\allowbreak{}PROCESSED, DISPATCHER\_\allowbreak{}REVIEW, ASSIGNED, IN\_\allowbreak{}PROGRESS, RESOLVED, CANCELLED\\
 \textbf{version} & bigint & required\\
 \textbf{ai\_\allowbreak{}suggested\_\allowbreak{}duplicate\_\allowbreak{}of\_\allowbreak{}id} & bigint & FK $\rightarrow$ incidents.id\\
 \textbf{cancelled\_\allowbreak{}by} & bigint & FK $\rightarrow$ users.id\\
-\textbf{citizen\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; required\\
+\textbf{citizen\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; empty only for a phone call\\
 \textbf{client\_\allowbreak{}request\_\allowbreak{}id} & varchar(64) & \\
 \textbf{duplicate\_\allowbreak{}of\_\allowbreak{}incident\_\allowbreak{}id} & bigint & FK $\rightarrow$ incidents.id\\
 \textbf{false\_\allowbreak{}report\_\allowbreak{}marked\_\allowbreak{}by} & bigint & FK $\rightarrow$ users.id\\
+\textbf{ai\_\allowbreak{}triage} & text & result of the AI service (JSON)\\
+\textbf{ai\_\allowbreak{}triage\_\allowbreak{}at} & timestamptz & \\
+\textbf{ai\_\allowbreak{}triage\_\allowbreak{}fingerprint} & varchar(64) & which evidence was analysed\\
+\textbf{device\_\allowbreak{}id} & bigint & FK $\rightarrow$ devices.id; set only for SENSOR\_\allowbreak{}DEVICE\\
+\textbf{device\_\allowbreak{}label} & varchar(200) & \\
+\textbf{device\_\allowbreak{}trigger\_\allowbreak{}type} & varchar(20) & one of BUTTON, AUTO\_\allowbreak{}FIRE, PANEL\_\allowbreak{}ALARM\\
+\textbf{device\_\allowbreak{}readings} & text & \\
+\textbf{reported\_\allowbreak{}by\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; the dispatcher who took the call\\
+\textbf{caller\_\allowbreak{}name} & text & encrypted\\
+\textbf{caller\_\allowbreak{}phone} & text & encrypted\\
+\textbf{owner\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; the responsible dispatcher\\
+\textbf{owned\_\allowbreak{}since} & timestamptz & set together with owner\_\allowbreak{}id\\
 \end{longtable}}
 
 \subsection*{\code{incident\_\allowbreak{}media}}
@@ -357,6 +449,12 @@ Evidence attached to an incident: photo, video, audio (storage path) or text (en
 \textbf{uploaded\_\allowbreak{}at} & timestamptz & required\\
 \textbf{url} & varchar(255) & \\
 \textbf{incident\_\allowbreak{}id} & bigint & FK $\rightarrow$ incidents.id; required\\
+\textbf{transcript} & text & speech, or description of a photo\\
+\textbf{transcript\_\allowbreak{}ar} & text & Arabic version of a description\\
+\textbf{transcript\_\allowbreak{}status} & varchar(20) & \\
+\textbf{transcript\_\allowbreak{}language} & varchar(32) & \\
+\textbf{transcript\_\allowbreak{}attempts} & integer & required\\
+\textbf{transcribed\_\allowbreak{}at} & timestamptz & \\
 \end{longtable}}
 
 \subsection*{\code{chat\_\allowbreak{}messages}}
@@ -427,6 +525,23 @@ Destination hospital (or free-text destination) of an ambulance mission; one per
 \textbf{mission\_\allowbreak{}id} & bigint & FK $\rightarrow$ missions.id; unique; required\\
 \end{longtable}}
 
+\subsection*{\code{incident\_\allowbreak{}events}}
+Timeline of an incident. Rows can be added but not changed or removed; a database trigger enforces this.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{id} & bigint & PK\\
+\textbf{incident\_\allowbreak{}id} & bigint & FK $\rightarrow$ incidents.id; required\\
+\textbf{event\_\allowbreak{}type} & varchar(40) & required; what happened, for example TAKEN or UNIT\_\allowbreak{}ARRIVED\\
+\textbf{actor\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; empty when done by the system\\
+\textbf{details} & text & required; default \{\}\\
+\textbf{created\_\allowbreak{}at} & timestamptz & required\\
+\end{longtable}}
+
 \subsection*{\code{patient\_\allowbreak{}vitals\_\allowbreak{}updates}}
 Vital-sign records recorded during transport; notes encrypted.\par\vspace{2pt}
 {\tabfont\rowband
@@ -485,4 +600,42 @@ Push tokens per device with platform and locale.\par\vspace{2pt}
 \textbf{locale} & varchar(10) not null & required; default en\\
 \textbf{created\_\allowbreak{}at} & timestamptz not null & required; default now()\\
 \textbf{last\_\allowbreak{}seen\_\allowbreak{}at} & timestamptz not null & required; default now()\\
+\end{longtable}}
+
+\subsection*{\code{devices}}
+Registered emergency devices with their fixed location, responsible person and state. The secret key is derived when needed and never stored.\par\vspace{2pt}
+{\tabfont\rowband
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*288/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*188/1000\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-6\tabcolsep)*525/1000\relax}@{}}
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endfirsthead
+\rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Column} & \textcolor{white}{\sffamily\bfseries\small Type} & \textcolor{white}{\sffamily\bfseries\small Constraints and notes}\\
+\endhead
+\bottomrule\endlastfoot
+\textbf{id} & bigint & PK\\
+\textbf{public\_\allowbreak{}id} & varchar(32) & required; unique\\
+\textbf{name} & varchar(120) & required\\
+\textbf{site\_\allowbreak{}name} & varchar(120) & required\\
+\textbf{building} & varchar(120) & \\
+\textbf{floor\_\allowbreak{}label} & varchar(40) & \\
+\textbf{zone} & varchar(120) & \\
+\textbf{address} & varchar(255) & \\
+\textbf{latitude} & double & required\\
+\textbf{longitude} & double & required\\
+\textbf{responsible\_\allowbreak{}user\_\allowbreak{}id} & bigint & FK $\rightarrow$ users.id; required\\
+\textbf{status} & varchar(20) & required; one of PROVISIONED, ACTIVE, DISABLED, RETIRED\\
+\textbf{test\_\allowbreak{}mode} & bool & required; default true\\
+\textbf{allowed\_\allowbreak{}categories} & varchar(64) & required\\
+\textbf{silent\_\allowbreak{}categories} & varchar(64) & required\\
+\textbf{capabilities} & varchar(120) & required\\
+\textbf{key\_\allowbreak{}version} & integer & required; default 1\\
+\textbf{previous\_\allowbreak{}key\_\allowbreak{}valid\_\allowbreak{}until} & timestamptz & \\
+\textbf{config\_\allowbreak{}overrides} & text & \\
+\textbf{config\_\allowbreak{}version} & integer & required\\
+\textbf{created\_\allowbreak{}at} & timestamptz & required\\
+\textbf{created\_\allowbreak{}by} & bigint & FK $\rightarrow$ users.id; required\\
+\textbf{updated\_\allowbreak{}at} & timestamptz & required\\
+\textbf{disabled\_\allowbreak{}at} & timestamptz & \\
+\textbf{disabled\_\allowbreak{}by} & bigint & FK $\rightarrow$ users.id\\
+\textbf{disabled\_\allowbreak{}reason} & varchar(255) & \\
+\textbf{version} & bigint & required\\
 \end{longtable}}
