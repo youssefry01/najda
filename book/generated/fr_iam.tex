@@ -9,7 +9,7 @@
 \textbf{FR-IAM-01} & A visitor can register as a citizen with an e-mail address. The system e-mails a six-digit verification code that expires after 10 minutes, can be re-sent only after a 60-second cool-down, and allows at most five wrong attempts. & Must & Web, Mobile\\
 \textbf{FR-IAM-02} & Only after the e-mail is verified, the visitor supplies first and last name, phone number, address (governorate, city, street, optional landmark), gender and a password to create the account. Nothing is created in Firebase or the database before verification succeeds. & Must & Web, Mobile\\
 \textbf{FR-IAM-03} & Registration is atomic across the identity provider and the database: if the database step fails, the newly created Firebase account is deleted again. & Must & Backend\\
-\textbf{FR-IAM-04} & Code requests, code verification and registration are rate-limited per client address, and code requests are also limited per e-mail address. & Must & Backend\\
+\textbf{FR-IAM-04} & Code requests, code verification and registration are rate-limited per client address, code requests are also limited per e-mail address, and new accounts and codes are capped per hour for the whole system. & Must & Backend\\
 \textbf{FR-IAM-05} & A visitor can sign in with Google. If no NAJDA profile exists yet, the client collects phone, address and gender, and the account is created as a citizen. & Must & Web, Mobile\\
 \textbf{FR-IAM-06} & The server alone decides whether a profile is complete (phone, governorate, city, street and gender present); clients use that flag to route the user to profile completion. & Must & Backend\\
 \textbf{FR-IAM-07} & A signed-in user can sign in with e-mail and password, recover a forgotten password, and sign out. & Must & Web, Mobile\\
