@@ -1,4 +1,5 @@
 """HTTP layer for the Najda AI service. Auth: X-Api-Key (shared secret with the backend)."""
+# Test comment: verifying push to the ai branch.
 import logging
 import os
 import secrets
