@@ -70,7 +70,7 @@ export default function UsersTable() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
         <div className="relative min-w-56 flex-1">
           <Search className="absolute inset-s-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -114,7 +114,7 @@ export default function UsersTable() {
         <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">{tLabel("noUsers")}</div>
       ) : (
         <>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -134,7 +134,7 @@ export default function UsersTable() {
             </table>
           </div>
 
-          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="lg:hidden divide-y divide-slate-200 dark:divide-slate-800">
             {users.map((u) => (
               <button
                 key={u.id}

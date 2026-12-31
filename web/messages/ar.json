@@ -1133,6 +1133,7 @@
     "error": "تعذّر تحديث البلاغ."
   },
   "hospitalFeed": {
+    "backToList": "كل عمليات النقل",
     "defaultTitle": "المستشفى",
     "subtitle": "نقل المرضى الوارد",
     "noIncoming": "لا توجد عمليات نقل واردة حاليًا.",
@@ -1584,10 +1585,7 @@
     "confirmTakeOver": "تولي الآن"
   },
   "dispatchToolbar": {
-    "online": "{count, plural, zero {لا يوجد مُرسِلون متصلون} one {مُرسِل واحد متصل} two {مُرسِلان متصلان} few {# مُرسِلين متصلين} many {# مُرسِلًا متصلًا} other {# مُرسِل متصل}}",
-    "soundOn": "الصوت مفعّل",
-    "soundOff": "الصوت متوقف",
-    "newPhoneReport": "بلاغ هاتفي جديد"
+    "online": "{count, plural, zero {لا يوجد مُرسِلون متصلون} one {مُرسِل واحد متصل} two {مُرسِلان متصلان} few {# مُرسِلين متصلين} many {# مُرسِلًا متصلًا} other {# مُرسِل متصل}}"
   },
   "timeline": {
     "loading": "جارٍ تحميل السجل…",

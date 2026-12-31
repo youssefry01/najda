@@ -19,7 +19,7 @@ export default function FirebaseSyncPanel() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t("title")}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{t("description")}</p>
@@ -28,7 +28,7 @@ export default function FirebaseSyncPanel() {
           type="button"
           onClick={() => { setChecked(true); refetch(); }}
           disabled={isFetching}
-          className="flex items-center gap-1.5 px-3 py-2 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0"
+          className="flex items-center gap-1.5 px-3 py-2 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0 self-start sm:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} /> {t("check")}
         </button>

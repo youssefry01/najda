@@ -224,7 +224,7 @@ export default function DeviceDetailModal({
                 <p className="text-sm text-slate-500 dark:text-slate-400">{t("noEvents")}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
+                  <table className="card-table w-full text-xs">
                     <thead>
                       <tr className="text-start uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         <th className="py-2 pe-3 text-start font-medium">{t("time")}</th>
@@ -237,15 +237,15 @@ export default function DeviceDetailModal({
                       {data.recentEvents.map((event) => (
                         <tr key={event.eventId} className="border-t border-slate-100 dark:border-slate-800/60 text-slate-700 dark:text-slate-300 align-top">
                           <td className="py-1.5 pe-3 whitespace-nowrap">{fmt(event.receivedAt)}</td>
-                          <td className="py-1.5 pe-3">
+                          <td data-label={t("type")} className="py-1.5 pe-3">
                             {tDevices(`event.type.${event.type}`)}
                             {event.category && <span className="text-slate-400"> · {categoryLabel(tEnums, event.category)}</span>}
                           </td>
-                          <td className="py-1.5 pe-3">
+                          <td data-label={t("outcome")} className="py-1.5 pe-3">
                             {tDevices(`event.outcome.${event.outcome}`)}
                             {event.detail && <span className="block text-slate-400">{event.detail}</span>}
                           </td>
-                          <td className="py-1.5">{event.incidentId ? `#${event.incidentId}` : "—"}</td>
+                          <td data-label={t("incident")} className="py-1.5">{event.incidentId ? `#${event.incidentId}` : "—"}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -52,7 +52,7 @@ export default function MediaCaptureBar({ onAdd, disabled }: MediaCaptureBarProp
       <input ref={videoInputRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={handleFilesChosen} />
       <input ref={uploadInputRef} type="file" accept="image/*,video/*,audio/*" multiple className="hidden" onChange={handleFilesChosen} />
 
-      <div className="flex gap-4 overflow-x-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-1">
+      <div className="grid grid-cols-2 gap-3 py-1 sm:flex sm:gap-4">
         <CaptureTile
           icon={<Upload className="h-7.5 w-7.5 text-[#b7102a]" />}
           label={t("upload")}
@@ -103,7 +103,7 @@ function CaptureTile({ icon, label, onClick, disabled, recording = false }: {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`shrink-0 w-24 h-24 flex flex-col items-center justify-center gap-1 rounded-2xl cursor-pointer border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`h-20 w-full sm:h-24 sm:w-24 flex flex-col items-center justify-center gap-1 rounded-2xl cursor-pointer border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
         recording
           ? "bg-[#b7102a] border-[#b7102a] animate-pulse"
           : "bg-[#edeeef] dark:bg-[#242426] border-dashed border-[#8f6f6e] dark:border-[#5a4a49] hover:border-[#b7102a]"

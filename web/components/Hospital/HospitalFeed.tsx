@@ -8,6 +8,7 @@ import PatientMedicalProfilePanel from "@/components/Shared/PatientMedicalProfil
 import IncomingTransferCard from "./IncomingTransferCard";
 import IncomingTransferMap from "./IncomingTransferMap";
 import VitalsPanel from "./VitalsPanel";
+import BackToListButton from "@/components/ui/BackToListButton";
 import LiveIndicator from "@/components/ui/LiveIndicator";
 
 export default function HospitalFeed({ hospitalId, hospitalName }: { hospitalId: number; hospitalName: string | null }) {
@@ -25,8 +26,9 @@ export default function HospitalFeed({ hospitalId, hospitalName }: { hospitalId:
   const selectedTransfer = transfers?.find((t) => t.id === selectedTransferId) ?? null;
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-4rem)]" dir={dir}>
-      <div className="w-full lg:w-96 border-e border-slate-200 dark:border-slate-800 flex flex-col overflow-y-auto">
+    <div className="flex h-[calc(100dvh-4rem)]" dir={dir}>
+      {/* On a small screen the list and the transfer take turns. */}
+      <div className={`${selectedTransfer ? "hidden lg:flex" : "flex"} w-full lg:w-96 shrink-0 border-e border-slate-200 dark:border-slate-800 flex-col overflow-y-auto`}>
         <div className="p-4 border-b border-slate-200 dark:border-slate-800">
           <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{hospitalName ?? t("defaultTitle")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t("subtitle")}</p>
@@ -51,16 +53,19 @@ export default function HospitalFeed({ hospitalId, hospitalName }: { hospitalId:
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
-        {selectedTransfer ? (
-          <>
-            {selectedTransfer.status !== "ARRIVED" && <IncomingTransferMap transfer={selectedTransfer} hospitalId={hospitalId} />}
-            <VitalsPanel hospitalTransferId={selectedTransfer.id} />
-            <PatientMedicalProfilePanel incidentId={selectedTransfer.incidentId} reportedFor={selectedTransfer.reportedFor} />
-          </>
-        ) : (
-          <div className="h-full flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">{t("selectPrompt")}</div>
-        )}
+      <div className={`${selectedTransfer ? "flex" : "hidden lg:flex"} min-w-0 flex-1 flex-col`}>
+        {selectedTransfer && <BackToListButton label={t("backToList")} onClick={() => setSelectedTransferId(null)} />}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
+          {selectedTransfer ? (
+            <>
+              {selectedTransfer.status !== "ARRIVED" && <IncomingTransferMap transfer={selectedTransfer} hospitalId={hospitalId} />}
+              <VitalsPanel hospitalTransferId={selectedTransfer.id} />
+              <PatientMedicalProfilePanel incidentId={selectedTransfer.incidentId} reportedFor={selectedTransfer.reportedFor} />
+            </>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">{t("selectPrompt")}</div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -74,19 +74,19 @@ export default function FacilitiesTable() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 py-6 sm:py-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("title")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("subtitle")}</p>
         </div>
-        <button type="button" onClick={() => setEditing("new")} className="flex items-center gap-1.5 px-3.5 py-2 cursor-pointer bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors shrink-0">
+        <button type="button" onClick={() => setEditing("new")} className="flex items-center gap-1.5 px-3.5 py-2 cursor-pointer bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors shrink-0 self-start sm:self-auto">
           <Plus className="w-4 h-4" /> {t("addFacility")}
         </button>
       </div>
 
       <SeedFacilitiesButton />
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {backfillAddresses.data?.message ?? t("backFillDescription")}
         </p>
@@ -94,7 +94,7 @@ export default function FacilitiesTable() {
           type="button"
           onClick={() => backfillAddresses.mutate()}
           disabled={backfillAddresses.isPending}
-          className="flex items-center gap-1.5 px-3 py-2 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0"
+          className="flex items-center gap-1.5 px-3 py-2 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0 self-start sm:self-auto"
         >
           <MapPinned className="w-4 h-4" />{t("backFillAddress")}
         </button>
@@ -104,7 +104,7 @@ export default function FacilitiesTable() {
       )}
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
           <div className="relative min-w-56 flex-1">
             <Search className="absolute inset-s-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }} placeholder={tLabel("searchFacilities")} className="w-full ps-9 pe-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-900 dark:text-slate-100" />
@@ -123,7 +123,7 @@ export default function FacilitiesTable() {
           </div>
 
           {/* Table / Map toggle — only needed below lg, where the split view collapses to one panel at a time */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-md p-0.5 shrink-0 lg:hidden">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-md p-0.5 shrink-0 self-start lg:hidden">
             <button
               type="button"
               onClick={() => setView("table")}
@@ -155,7 +155,7 @@ export default function FacilitiesTable() {
             {/* Table panel — always rendered on lg+ (split view); below lg, shown only when the toggle is on "table" */}
             <div className={`${view === "map" ? "hidden" : ""} lg:block lg:flex-1 lg:min-w-0 lg:overflow-y-auto lg:border-e lg:border-slate-200 dark:lg:border-slate-800`}>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="card-table w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       <th className="px-4 py-3 font-medium">{tLabel("name")}</th>
@@ -174,9 +174,9 @@ export default function FacilitiesTable() {
                         className={`border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${hoveredId === f.id ? "bg-slate-50 dark:bg-slate-800/40" : ""}`}
                       >
                         <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{f.name}</td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{tEnums(`facilityType.${f.facilityType}`)}</td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}</td>
-                        <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${f.registered ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{f.registered ? tLabel("registered") : tLabel("unregistered")}</span></td>
+                        <td data-label={tLabel("type")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{tEnums(`facilityType.${f.facilityType}`)}</td>
+                        <td data-label={tLabel("coordinates")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}</td>
+                        <td data-label={tLabel("status")} className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${f.registered ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{f.registered ? tLabel("registered") : tLabel("unregistered")}</span></td>
                         <td className="px-4 py-3 text-end"><button type="button" onClick={() => setEditing(f)} className="text-xs font-medium cursor-pointer text-blue-600 dark:text-blue-400 hover:underline">{tLabel("edit")}</button></td>
                       </tr>
                     ))}

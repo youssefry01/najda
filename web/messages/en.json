@@ -1133,6 +1133,7 @@
     "error": "Couldn't update the report."
   },
   "hospitalFeed": {
+    "backToList": "All transfers",
     "defaultTitle": "Hospital",
     "subtitle": "Incoming patient transfers",
     "noIncoming": "No incoming transfers right now.",
@@ -1584,10 +1585,7 @@
     "confirmTakeOver": "Take over now"
   },
   "dispatchToolbar": {
-    "online": "{count, plural, one {# dispatcher online} other {# dispatchers online}}",
-    "soundOn": "Sound on",
-    "soundOff": "Sound off",
-    "newPhoneReport": "New phone report"
+    "online": "{count, plural, one {# dispatcher online} other {# dispatchers online}}"
   },
   "timeline": {
     "loading": "Loading timeline…",

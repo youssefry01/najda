@@ -1,29 +1,8 @@
-import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { ACCOUNTS, Api, PASSWORD, type Account } from "./stack/client";
+import { expect, test, type BrowserContextOptions } from "@playwright/test";
+import { open } from "./stack/browser";
+import { Api, type Account } from "./stack/client";
 
 /** What people see and do, in real browsers. Everything outside the test stack is replaced: maps, routes, analytics. */
-
-const ROUTE = { routes: [{ distance: 4200, duration: 540, geometry: { coordinates: [[31.238, 30.048], [31.237, 30.046], [31.2357, 30.0444]] } }] };
-
-async function open(browser: Browser, account: Account, options: BrowserContextOptions & { blockLiveUpdates?: boolean } = {}): Promise<Page> {
-  const { blockLiveUpdates, ...contextOptions } = options;
-  const context = await browser.newContext(contextOptions);
-  await context.route(/^https:\/\//, (route) => {
-    const url = route.request().url();
-    if (url.includes("openfreemap.org/styles")) return route.fulfill({ json: { version: 8, sources: {}, layers: [] } });
-    if (url.includes("/route/v1/driving/")) return route.fulfill({ json: ROUTE });
-    return route.abort();
-  });
-  if (blockLiveUpdates) await context.routeWebSocket(/\/ws$/, (socket) => socket.close());
-
-  const page = await context.newPage();
-  await page.goto("/login");
-  await page.locator('input[type="email"]').fill(ACCOUNTS[account]);
-  await page.locator('input[type="password"]').fill(PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
-  return page;
-}
 
 const nameOf = async (account: Account) => {
   const me = await (await Api.as(account)).call<{ firstName: string; lastName: string }>("GET", "/api/auth/me");

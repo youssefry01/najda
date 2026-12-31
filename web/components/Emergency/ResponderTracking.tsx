@@ -128,7 +128,7 @@ export default function ResponderTracking({ responders, latitude, longitude }: R
       {responders.length > 0 && (
         <ul className="flex flex-col gap-1">
           {responders.map((responder) => (
-            <li key={responder.missionId} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+            <li key={responder.missionId} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-700 dark:text-slate-300">
               <ResponderBadge unitType={responder.unitType} />
               <span className="font-medium">{unitTypeLabel(tEnums, responder.unitType)}</span>
               <span className="text-slate-500 dark:text-slate-400">· {t(`status.${responder.status}`)}</span>
