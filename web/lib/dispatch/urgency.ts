@@ -3,7 +3,7 @@ import type { AiPriority, Incident } from "@/types/incident";
 /** Not analysed yet counts as serious: nobody knows how bad it is, so it must not sink below a routine report. */
 const RANK: Record<AiPriority | "UNKNOWN", number> = { CRITICAL: 0, HIGH: 1, UNKNOWN: 2, MEDIUM: 3, LOW: 4 };
 
-/** How long an incident may wait for a dispatcher before the console raises the alarm. */
+/** How long an incident may wait for a dispatcher before the console marks it as overdue. */
 const MAX_WAIT_SECONDS = { critical: 30, other: 90 };
 
 /** Most urgent first; the longest waiting first among equals. */

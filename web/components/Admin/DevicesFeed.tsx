@@ -55,7 +55,7 @@ export default function DevicesFeed() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 py-6 sm:py-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("title")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -100,7 +100,7 @@ export default function DevicesFeed() {
           <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{t("noMatch")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="card-table w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <th className="px-4 py-3 text-start font-medium">{t("columns.device")}</th>
@@ -120,20 +120,20 @@ export default function DevicesFeed() {
                         {d.name}
                         <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{d.publicId}</span>
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{[d.siteName, d.building, d.zone].filter(Boolean).join(", ")}</td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{d.responsibleUserName}</td>
-                      <td className="px-4 py-3">
+                      <td data-label={t("columns.place")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{[d.siteName, d.building, d.zone].filter(Boolean).join(", ")}</td>
+                      <td data-label={t("columns.responsible")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{d.responsibleUserName}</td>
+                      <td data-label={t("columns.status")} className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${DEVICE_STATUS_BADGE[d.status]}`}>{t(`status.${d.status}`)}</span>
                         {d.testMode && <span className="ms-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">{t("testMode")}</span>}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                      <td data-label={t("columns.connection")} className="px-4 py-3 text-slate-600 dark:text-slate-300">
                         <span className="inline-flex items-center gap-1.5">
                           <span className={`h-2 w-2 rounded-full ${state === "online" ? "bg-emerald-500" : state === "offline" ? "bg-red-500" : "bg-slate-400"}`} />
                           {state === "never" ? t("neverSeen") : d.health ? `${state === "online" ? t("online") : t("offline")} · ${agoShort(d.health.lastSeenAt)}` : ""}
                         </span>
                         {d.health?.tamper && <span className="ms-2 text-xs font-medium text-red-600 dark:text-red-400">{t("tamperAlert")}</span>}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{d.health?.batteryPercent == null ? "—" : `${d.health.batteryPercent}%`}</td>
+                      <td data-label={t("columns.battery")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{d.health?.batteryPercent == null ? "—" : `${d.health.batteryPercent}%`}</td>
                     </tr>
                   );
                 })}

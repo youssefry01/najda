@@ -7,7 +7,9 @@ import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAllIncidents } from "@/hooks/incidents/useAllIncidents";
 import { CATEGORY_BADGE, categoryLabel, incidentStatusLabel } from "@/lib/dispatch/format";
+import BackToListButton from "@/components/ui/BackToListButton";
 import IncidentDetail from "@/components/Dispatch/IncidentDetail";
+import NewPhoneReportButton from "@/components/Dispatch/PhoneReport/NewPhoneReportButton";
 import { useDispatcherPresence } from "@/hooks/dispatch/useDispatcherPresence";
 import { DeviceChip } from "@/components/Shared/DeviceIncidentBadge";
 import FlaggedCallersPanel from "./FlaggedCallersPanel";
@@ -20,6 +22,7 @@ export default function AllIncidentsFeed() {
   const reporterName = useReporterName();
   const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");
+  const tDetail = useTranslations("incidentDetail");
   const t = useTranslations("allIncidents");
   const { data: incidents, isLoading } = useAllIncidents();
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,12 +42,23 @@ export default function AllIncidentsFeed() {
     });
   }, [incidents, searchQuery, statusFilter, reporterName]);
 
+  /** Shows the incident in a list that contains it. */
+  function openIncident(id: number) {
+    setSearchQuery("");
+    setStatusFilter("all");
+    setSelectedId(id);
+  }
+
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-8rem)]">
-      <div className="w-full lg:w-96 border-e border-slate-200 dark:border-slate-800 flex flex-col overflow-y-auto shrink-0">
+    <div className="flex h-[calc(100dvh-8rem)]">
+      {/* On a small screen the list and the incident take turns. */}
+      <div className={`${selected ? "hidden lg:flex" : "flex"} w-full lg:w-96 border-e border-slate-200 dark:border-slate-800 flex-col overflow-y-auto shrink-0`}>
+        <div className="flex flex-col p-3 border-b border-slate-200 dark:border-slate-800">
+          <NewPhoneReportButton onOpenIncident={openIncident} />
+        </div>
 
         <FlaggedCallersPanel />
-        
+
         <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex flex-col gap-2">
           <div className="relative">
             <Search className="absolute inset-s-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -85,7 +99,7 @@ export default function AllIncidentsFeed() {
                   <span className="text-xs text-slate-400 dark:text-slate-500">{relativeTime(incident.createdAt)}</span>
                 </div>
                 <p className="mt-1.5 text-sm font-medium text-slate-900 dark:text-slate-100">
-                  #{incident.id} — {reporterName(incident)} 
+                  #{incident.id} — {reporterName(incident)}{" "}
                   <DeviceChip device={incident.device} />
                 </p>
                 <span className="text-xs text-slate-500 dark:text-slate-400">{incidentStatusLabel(tEnums, incident.status)}</span>
@@ -96,9 +110,12 @@ export default function AllIncidentsFeed() {
       </div>
 
       {selected ? (
-        <IncidentDetail key={selected.id} incident={selected} onDeleted={() => setSelectedId(null)} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <BackToListButton label={tDetail("backToList")} onClick={() => setSelectedId(null)} />
+          <IncidentDetail key={selected.id} incident={selected} onDeleted={() => setSelectedId(null)} />
+        </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">{t("selectPrompt")}</div>
+        <div className="hidden flex-1 lg:flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">{t("selectPrompt")}</div>
       )}
     </div>
   );

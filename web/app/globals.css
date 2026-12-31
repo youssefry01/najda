@@ -138,3 +138,49 @@ body {
   .hero-rise, .hero-shimmer-text, .hero-float, .hero-orbit, .hero-breathe, .hero-sweep { animation: none; }
   .hero-ripple, .hero-sweep, .hero-spotlight, .hero-grid-lit { display: none; }
 }
+
+/*
+ * A table that turns into cards where its columns do not fit: every row is a card, the first cell its title, and every
+ * other cell shows the name of its column, taken from data-label.
+ */
+@media (width < 56rem) {
+  .card-table,
+  .card-table tbody,
+  .card-table tr {
+    display: block;
+  }
+  .card-table thead {
+    display: none;
+  }
+  .card-table tr {
+    padding: 0.75rem 1rem;
+  }
+  .card-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0;
+    text-align: end;
+  }
+  .card-table td:first-child {
+    display: block;
+    text-align: start;
+  }
+  .card-table td[data-label]::before {
+    content: attr(data-label);
+    margin-inline-end: auto;
+    font-size: 0.75rem;
+    color: var(--color-slate-500);
+  }
+}
+
+/* iPhones zoom the whole page into any field whose text is smaller than this, and stay zoomed. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

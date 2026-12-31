@@ -60,7 +60,7 @@ export default function UnitsFeed() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 py-6 sm:py-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("title")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -115,7 +115,7 @@ export default function UnitsFeed() {
           <p className="p-6 text-sm text-slate-500 dark:text-slate-400">{tLabel("noUnitsMatch")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="card-table w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-start text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <th className="px-4 py-3 font-medium">{tLabel("unit")}</th>
@@ -135,10 +135,10 @@ export default function UnitsFeed() {
                         <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{u.ownerEmail}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{tEnums(`unitType.${u.unitType}`)}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.facilityName ?? "—"}</td>
-                    <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${UNIT_STATUS_BADGE[u.status]}`}>{tEnums(`unitStatus.${u.status}`)}</span></td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.currentLeadName ?? "—"}</td>
+                    <td data-label={tLabel("type")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{tEnums(`unitType.${u.unitType}`)}</td>
+                    <td data-label={tLabel("station")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.facilityName ?? "—"}</td>
+                    <td data-label={tLabel("status")} className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${UNIT_STATUS_BADGE[u.status]}`}>{tEnums(`unitStatus.${u.status}`)}</span></td>
+                    <td data-label={tLabel("lead")} className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.currentLeadName ?? "—"}</td>
                     <td className="px-4 py-3 text-end">
                       <div className="flex items-center justify-end gap-1">
                         {u.facilityLatitude != null && u.facilityLongitude != null && (

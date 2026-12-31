@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActiveIncidents } from "@/hooks/incidents/useActiveIncidents";
+import BackToListButton from "@/components/ui/BackToListButton";
 import { useDispatchStore } from "@/store/dispatch-store";
 import IncidentDetail from "./IncidentDetail";
 
@@ -14,16 +14,7 @@ export default function IncidentDetailPanel() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      {selectedIncidentId && (
-        <button
-          type="button"
-          onClick={() => setSelectedIncidentId(null)}
-          className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-200 lg:hidden"
-        >
-          <ArrowLeft aria-hidden className="h-4 w-4 rtl:rotate-180" />
-          {t("backToList")}
-        </button>
-      )}
+      {selectedIncidentId && <BackToListButton label={t("backToList")} onClick={() => setSelectedIncidentId(null)} />}
       {incident ? (
         // Keyed by incident: a half-written message, a selected unit or an open confirmation belongs to the incident
         // it was started on and must never carry over to the next one.

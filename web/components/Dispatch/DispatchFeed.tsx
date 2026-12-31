@@ -1,7 +1,6 @@
 "use client";
 
 import { useActiveIncidents } from "@/hooks/incidents/useActiveIncidents";
-import { useDispatchAlerts } from "@/hooks/dispatch/useDispatchAlerts";
 import useTitle from "@/hooks/useTitle";
 import { isWaiting } from "@/lib/dispatch/urgency";
 import { useDispatchStore } from "@/store/dispatch-store";
@@ -11,10 +10,9 @@ import IncidentQueueList from "./IncidentQueueList";
 
 export default function DispatchFeed() {
   const { data: incidents } = useActiveIncidents();
-  const { soundOn, selectedIncidentId } = useDispatchStore();
+  const { selectedIncidentId } = useDispatchStore();
   const waiting = (incidents ?? []).filter(isWaiting).length;
 
-  useDispatchAlerts(incidents, soundOn);
   useTitle(`${waiting > 0 ? `(${waiting}) ` : ""}Dispatch - NAJDA`);
 
   return (

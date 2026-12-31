@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,6 +25,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const t = useTranslations("adminTabs");
   const { user } = useAuth();
+  const activeTab = useRef<HTMLAnchorElement>(null);
+
+  // On a small screen the tabs scroll sideways: the current one must never be out of sight.
+  useEffect(() => {
+    activeTab.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname, user]);
+
   const tabs = TABS.filter((tab) => !("superAdminOnly" in tab) || user?.roleName === "SUPER_ADMIN");
 
   return (
@@ -38,7 +46,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <Link
                     key={href}
                     href={href}
-                    className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                    ref={active ? activeTab : undefined}
+                    className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
                       active ? "border-blue-600 text-blue-600 dark:text-blue-400" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                     }`}
                   >
