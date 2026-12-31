@@ -7,7 +7,7 @@ usually fail late (on a Mac, or in App Store Connect) and are cheap to catch ear
   * the Xcode project parses and every object reference resolves, each flavor has its configurations and scheme;
   * bundle ids agree between Dart (lib/core/config/flavor.dart), the xcconfig files and Firebase / Google setup;
   * every plugin that needs an Info.plist permission string / background mode / URL scheme has it;
-  * entitlements, deployment target, Podfile flavor mapping, ATS, app icon (no alpha), localizations;
+  * entitlements, deployment target, Swift packages, ATS, app icon (no alpha), localizations;
   * with --app: the *built* Runner.app (bundle id, resolved variables, the right env file bundled and no other).
 
 Usage (from mobile/):
@@ -429,25 +429,19 @@ def check_source_plist(strict: set[str]) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# 4. Podfile, icons, env template
+# 4. Plugin packages, icons, env template
 # ---------------------------------------------------------------------------------------------------------
-def check_podfile() -> None:
-    section("CocoaPods")
-    path = IOS / "Podfile"
-    if not path.exists():
-        error("ios/Podfile is missing: every plugin here is CocoaPods-based, and the default Podfile does not know the flavor configurations")
-        return
-    text = path.read_text()
-    m = re.search(r"^platform :ios, '([\d.]+)'", text, re.M)
-    if not m or version_tuple(m.group(1)) < MIN_IOS:
-        error(f"Podfile platform is {m.group(1) if m else 'not set'}, expected >= {'.'.join(map(str, MIN_IOS))}")
+def check_plugin_packages() -> None:
+    section("Plugin packages")
+    if (IOS / "Podfile").exists():
+        error("ios/Podfile exists: every plugin is a Swift package, and CocoaPods would add a build check that always fails")
     else:
-        ok(f"Podfile platform :ios, {m.group(1)}")
-    missing = [f"{mo}-{fl}" for fl in FLAVORS for mo in MODES if f"'{mo}-{fl}'" not in text]
-    if missing:
-        error(f"Podfile does not map build configurations: {', '.join(missing)}")
+        ok("no Podfile: plugins come only from Swift Package Manager")
+    project = (IOS / "Runner.xcodeproj/project.pbxproj").read_text()
+    if "XCLocalSwiftPackageReference" in project and "FlutterGeneratedPluginSwiftPackage in Frameworks" in project:
+        ok("Flutter's generated plugin package is linked")
     else:
-        ok("Podfile maps all 9 flavor build configurations")
+        error("project.pbxproj does not link FlutterGeneratedPluginSwiftPackage, so no plugin would be in the app")
 
 
 def check_icons() -> None:
@@ -532,7 +526,7 @@ def main() -> int:
         check_project()
         check_flavors(strict)
         check_source_plist(strict)
-        check_podfile()
+        check_plugin_packages()
         check_icons()
         check_env_template()
 
