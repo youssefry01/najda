@@ -12,6 +12,8 @@ if (process.env.E2E_SKIP_BUILD !== "1") {
   const build = spawnSync(process.execPath, [next, "build"], { cwd, env, stdio: "inherit" });
   if (build.status !== 0) process.exit(build.status ?? 1);
 }
-const server = spawn(process.execPath, [next, "start", "-p", webEnv.PORT], { cwd, env, stdio: "inherit" });
+// Vercel refuses to require() an ES module, which plain Node allows: a package that needs it only breaks once deployed.
+const vercelRules = ["--no-experimental-require-module"];
+const server = spawn(process.execPath, [...vercelRules, next, "start", "-p", webEnv.PORT], { cwd, env, stdio: "inherit" });
 server.on("exit", (code) => process.exit(code ?? 1));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill());
