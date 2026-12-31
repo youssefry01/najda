@@ -94,6 +94,8 @@ NEXT_PUBLIC_EMAILJS_SERVICE_ID=
 NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=
 NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=
 ```
+
+`/api/app-config` publishes the first two to the mobile app, which reads them at every start. Changing them and redeploying therefore moves the website and the apps (1.2.0 and newer) to another backend. Never run two backends on one database: each would release the other's incidents.
 Manual-pin behaviour is switched on the backend (`INCIDENT_ALLOW_MANUAL_PIN`, see the backend README), not here; the web app reads it from `/api/config/incident-location`.
 
 ## Running locally
