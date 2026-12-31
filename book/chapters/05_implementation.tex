@@ -111,7 +111,8 @@ gap are named constants that mirror \cref{tab:trust-params}.
 Registration codes are six random digits from a cryptographically secure generator. Only a keyed hash bound to the
 e-mail address is stored, so a leaked row is useless without the server's secret, and verification compares hashes in
 constant time (\cref{lst:otp}). A code is valid for 10 minutes, allows five attempts and can be re-sent only after 60 seconds;
-code requests and verifications are also rate-limited per client address.
+code requests and verifications are also rate-limited per client address, and the whole system accepts only a fixed number of
+new accounts and codes per hour, so a wave of bots from many addresses stops as well.
 
 \lstinputlisting[language=Java,caption={Keyed hashing of one-time codes (\code{OtpCodec}).},label={lst:otp}]{code/OtpCodec.java}
 
@@ -135,7 +136,9 @@ The Flutter app is organised into feature folders --- \code{auth}, \code{account
 \code{chat}, \code{responder}, \code{handoff}, \code{kyc}, \code{legal}, \code{medical}, \code{notifications},
 \code{guidance}, \code{applications}, \code{settings} and \code{status} --- over a \code{core} layer for networking, live
 updates, push, storage, localisation, routing, security and theming. State is held in Riverpod providers; navigation uses
-go\_router with guards that route a user by role, by profile completeness, by legal consent and by the app lock.
+go\_router with guards that route a user by role, by profile completeness, by legal consent and by the app lock. At start the app asks the web application which backend
+address to use, accepts only encrypted addresses of the project itself, and keeps the last good answer, so the backend can
+move to another server without a new release.
 
 \subsection{Offline-first reporting}
 The outbox is the most safety-critical piece of the client. When a report cannot be sent, it is first written to disk

@@ -11,7 +11,7 @@
 \textbf{NFR-SEC-03} & Security & Verification codes are stored only as keyed hashes (HMAC-SHA-256); the registration token is one-time and stored hashed; comparisons are constant-time.\\
 \textbf{NFR-SEC-04} & Security & Sensitive fields (chat, text evidence, medical free text, emergency contacts, vitals notes, and the name and number of a phone caller) are encrypted at rest at the application layer.\\
 \textbf{NFR-SEC-05} & Security & Evidence and documents live in a private bucket; clients receive only short-lived signed upload and download URLs, and file types are restricted by an allow-list.\\
-\textbf{NFR-SEC-06} & Security & Abuse-prone public endpoints are rate-limited; the caller-trust policy slows repeat abusers without ever blocking a genuine report.\\
+\textbf{NFR-SEC-06} & Security & Requests are limited per client address, changes per account and sign-ups for the whole system; the caller-trust policy slows repeat abusers without ever blocking a genuine report.\\
 \textbf{NFR-SEC-07} & Security & Third-party webhooks are accepted only with a valid signature inside a freshness window and are processed at most once.\\
 \textbf{NFR-SEC-08} & Security & The live channel accepts only signed-in, enabled accounts; each subscription is checked against a list of allowed topics; clients cannot publish; and messages never contain data.\\
 \textbf{NFR-SEC-09} & Security & Requests from emergency devices carry an HMAC-SHA-256 signature, a fresh timestamp and a one-time value, so they can be neither forged nor replayed.\\

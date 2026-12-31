@@ -33,6 +33,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final EmailSender emailSender;
     private final InMemoryRateLimiter rateLimiter;
     private final Clock clock;
+    private final SignupBrake signupBrake;
 
     /**
      * The email is sent inside the transaction on purpose: if delivery fails the
@@ -59,6 +60,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                     Duration.between(now, verification.getResendAvailableAt()));
         }
 
+        signupBrake.beforeSendingCode();
         String code = otpCodec.generateCode();
         verification.issue(otpCodec.hashOtp(email, code), now, properties.codeTtl(), properties.resendCooldown());
         save(verification);

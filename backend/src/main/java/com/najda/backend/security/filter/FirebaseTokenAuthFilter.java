@@ -32,6 +32,9 @@ public class FirebaseTokenAuthFilter extends OncePerRequestFilter {
     /** Set on requests from a disabled account, so the refusal can say why. */
     public static final String ACCOUNT_DISABLED = "accountDisabled";
 
+    /** The {@link VerifiedToken} of the request: proof of who is calling, also before they have an account here. */
+    public static final String IDENTITY = "verifiedIdentity";
+
     private static final String OWN_PROFILE_PATH = "/api/auth/me";
     private static final String BEARER = "Bearer ";
 
@@ -67,6 +70,7 @@ public class FirebaseTokenAuthFilter extends OncePerRequestFilter {
     }
 
     private void authenticate(HttpServletRequest request, VerifiedToken token) {
+        request.setAttribute(IDENTITY, token);
         request.setAttribute("firebaseUid", token.uid());
         request.setAttribute("firebaseEmail", token.email());
         request.setAttribute("firebasePhone", token.phoneNumber());

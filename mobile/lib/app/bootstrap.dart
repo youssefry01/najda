@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'app.dart';
 import '../core/config/app_config.dart';
 import '../core/config/flavor.dart';
+import '../core/config/server_address.dart';
 import '../core/network/api_client.dart';
 import '../core/l10n/l10n_x.dart';
 import '../core/storage/preferences.dart';
@@ -26,9 +27,14 @@ Future<void> bootstrap() async {
   runApp(const _BootSplashApp());
 
   try {
-    final config = await AppConfig.load(Flavor.current);
-    await Firebase.initializeApp(options: config.firebase);
+    final builtIn = await AppConfig.load(Flavor.current);
     final preferences = await SharedPreferences.getInstance();
+    // Asked for while Firebase starts, so finding the backend adds little or no waiting.
+    final server = ServerAddressResolver(
+      preferences,
+    ).resolve(builtIn: builtIn.server, webAppUrl: builtIn.webAppUrl);
+    await Firebase.initializeApp(options: builtIn.firebase);
+    final config = builtIn.withServer(await server);
 
     runApp(
       ProviderScope(

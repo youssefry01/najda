@@ -7,7 +7,7 @@
 \endhead
 \bottomrule\endlastfoot
 \textbf{Credentials} & Passwords exist only in Firebase and are never seen by the API. Employees receive a one-time reset link; the temporary password used to create the account is never shown or stored.\\
-\textbf{Registration abuse} & Per-IP and per-e-mail rate limits; resend cool-down; five-attempt limit; code and registration token stored as keyed hashes and compared in constant time.\\
+\textbf{Registration abuse} & Per-IP and per-e-mail rate limits; an hourly limit on new accounts and codes for the whole system; only proven e-mail addresses; resend cool-down; five-attempt limit; code and registration token stored as keyed hashes and compared in constant time.\\
 \textbf{Account integrity} & Atomic cross-store registration with compensation; Super Admin accounts that only a Super Admin can change; disabled accounts refused at once; role claim kept in step with the database role.\\
 \textbf{Data at rest} & Application-layer encryption of chat, text evidence, free-text medical fields, emergency contacts, vitals notes and the name and number of phone callers; private object bucket.\\
 \textbf{File handling} & Signed, short-lived upload and download URLs; extension allow-list; ownership and incident-state checks before issuing a URL.\\

@@ -4,7 +4,7 @@ publish_to: "none"
 
 # The release workflow overrides both values from the git tag / run number
 # (--build-name / --build-number), so these only matter for local builds.
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ">=3.9.0 <4.0.0"

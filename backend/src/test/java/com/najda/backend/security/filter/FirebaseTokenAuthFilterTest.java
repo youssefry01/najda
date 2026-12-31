@@ -78,7 +78,7 @@ class FirebaseTokenAuthFilterTest {
     }
 
     private MockHttpServletRequest call(String method, String path, Optional<User> account) throws Exception {
-        when(verifier.verify("good")).thenReturn(new VerifiedToken("uid", "a@example.com", null));
+        when(verifier.verify("good")).thenReturn(new VerifiedToken("uid", "a@example.com", true, null));
         when(users.findByFirebaseUidWithAssociations("uid")).thenReturn(account);
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.addHeader("Authorization", "Bearer good");

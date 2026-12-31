@@ -2,6 +2,8 @@ package com.najda.backend.security.configuration;
 
 import java.util.List;
 import com.najda.backend.security.filter.FirebaseTokenAuthFilter;
+import com.najda.backend.security.ratelimit.FloodFilter;
+import com.najda.backend.security.ratelimit.UserChangeLimitFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -23,12 +25,17 @@ public class SecurityConfig {
     private final FirebaseTokenAuthFilter firebaseTokenAuthFilter;
     private final CorsProperties corsProperties;
     private final ApiAuthenticationEntryPoint authenticationEntryPoint;
+    private final FloodFilter floodFilter;
+    private final UserChangeLimitFilter userChangeLimitFilter;
 
     public SecurityConfig(FirebaseTokenAuthFilter firebaseTokenAuthFilter, CorsProperties corsProperties,
-                          ApiAuthenticationEntryPoint authenticationEntryPoint) {
+                          ApiAuthenticationEntryPoint authenticationEntryPoint, FloodFilter floodFilter,
+                          UserChangeLimitFilter userChangeLimitFilter) {
         this.firebaseTokenAuthFilter = firebaseTokenAuthFilter;
         this.corsProperties = corsProperties;
         this.authenticationEntryPoint = authenticationEntryPoint;
+        this.floodFilter = floodFilter;
+        this.userChangeLimitFilter = userChangeLimitFilter;
     }
 
     @Bean
@@ -57,7 +64,9 @@ public class SecurityConfig {
                 // frame instead, before anything can be subscribed to (see StompAccessInterceptor).
                 .requestMatchers("/ws/**").permitAll()
                 .anyRequest().authenticated())
-            .addFilterBefore(firebaseTokenAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(firebaseTokenAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(floodFilter, FirebaseTokenAuthFilter.class)
+            .addFilterAfter(userChangeLimitFilter, FirebaseTokenAuthFilter.class);
         return http.build();
     }
 
