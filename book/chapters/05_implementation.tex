@@ -166,7 +166,7 @@ administration, plus the citizen emergency, account, identity-verification and n
 pages (landing, terms, privacy, status and support). Server state is cached by TanStack Query and invalidated by STOMP
 subscriptions, which gives a live console without polling; if a network or browser extension blocks the WebSocket, the
 console refreshes over HTTPS and says so. The dispatcher workspace sorts open incidents into waiting, mine and all, files
-reports for callers, shows the owner and the timeline of each incident, and announces new incidents by sound. It ranks available units by distance
+reports for callers, shows the owner and the timeline of each incident, and how long each one has been waiting. It ranks available units by distance
 and estimated travel time computed in the browser from live positions, and draws routes with OSRM; the hospital workspace
 shows incoming transfers on a map with ETA and a live vitals stream. Text is localised in English and Arabic with
 right-to-left layout through next-intl, and the interface supports light and dark themes.
