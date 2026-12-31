@@ -9,7 +9,10 @@ import com.najda.backend.auth.dto.VerifyEmailCodeRequest;
 import com.najda.backend.auth.dto.VerifyEmailCodeResponse;
 import com.najda.backend.auth.service.AuthService;
 import com.najda.backend.auth.service.EmailVerificationService;
+import com.najda.backend.security.filter.FirebaseTokenAuthFilter;
+import com.najda.backend.security.ratelimit.ClientAddress;
 import com.najda.backend.security.ratelimit.InMemoryRateLimiter;
+import com.najda.backend.security.token.VerifiedToken;
 import com.najda.backend.user.mapper.UserMapper;
 import com.najda.backend.user.model.User;
 import com.najda.backend.user.repository.UserRepository;
@@ -40,11 +43,12 @@ public class AuthController {
     private final UserMapper userMapper;
     private final UserRepository userRepository;
     private final InMemoryRateLimiter rateLimiter;
+    private final ClientAddress clientAddress;
     private final EmailVerificationService emailVerificationService;
     
     @PostMapping("/register/otp/send")
     public SendEmailCodeResponse sendCode(@Valid @RequestBody SendEmailCodeRequest request, HttpServletRequest http) {
-        limit("otp-send", http, 10, Duration.ofHours(1));
+        limit("otp-send", http, 20, Duration.ofHours(1));
         return emailVerificationService.sendCode(request.email());
     }
 
@@ -57,30 +61,29 @@ public class AuthController {
     @PostMapping("/register/citizen/password")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterCitizenWithPasswordRequest request, HttpServletRequest http) {
-        limit("register", http, 10, Duration.ofHours(1));
+        limit("register", http, 20, Duration.ofHours(1));
         return authService.registerCitizenWithPassword(request);
     }
 
     private void limit(String action, HttpServletRequest http, int maxRequests, Duration window) {
-        rateLimiter.check(action + ":ip:" + http.getRemoteAddr(), maxRequests, window);
+        rateLimiter.check(action + ":ip:" + clientAddress.of(http), maxRequests, window);
     }
 
     /**
-     * Called once by the clients right after a citizen signs in with Google
-     * or Firebase phone-OTP. The client already holds a valid Firebase
-     * ID token at this point -- this endpoint creates the matching User row.
+     * Called once by the clients right after a citizen signs in with Google for the first time: creates the matching
+     * User row. Anyone can obtain a Firebase token, so only an identity whose email Google (or we) proved is accepted.
      */
     @PostMapping("/register/citizen")
     public ResponseEntity<?> registerCitizen(
-            @RequestParam(required = false) String provider,
-            HttpServletRequest httpRequest,
+            HttpServletRequest http,
             @Valid @RequestBody RegisterCitizenRequest request) {
 
-        String firebaseUid = (String) httpRequest.getAttribute("firebaseUid");
-        if (firebaseUid == null) {
+        limit("register", http, 20, Duration.ofHours(1));
+        VerifiedToken identity = (VerifiedToken) http.getAttribute(FirebaseTokenAuthFilter.IDENTITY);
+        if (identity == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Missing or invalid Firebase token"));
         }
-        return authService.registerCitizen(firebaseUid, provider, request);
+        return authService.registerCitizen(identity, request);
     }
 
     /**
@@ -96,7 +99,7 @@ public class AuthController {
 
     @GetMapping("/email-exists")
     public Map<String, Boolean> emailExists(@RequestParam String email, HttpServletRequest request) {
-        rateLimiter.check("email-exists:ip:" + request.getRemoteAddr(), 8, Duration.ofMinutes(1));
+        limit("email-exists", request, 8, Duration.ofMinutes(1));
         return Map.of("exists", userRepository.existsByEmailIgnoreCase(email));
     }
 

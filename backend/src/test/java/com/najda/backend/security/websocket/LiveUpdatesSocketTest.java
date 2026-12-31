@@ -71,7 +71,7 @@ class LiveUpdatesSocketTest {
             when(verifier.verify(anyString())).thenAnswer(call -> {
                 String token = call.getArgument(0);
                 if (token.equals("expired")) throw new InvalidTokenException("expired", null);
-                return new VerifiedToken(token, null, null);
+                return new VerifiedToken(token, null, false, null);
             });
             return verifier;
         }

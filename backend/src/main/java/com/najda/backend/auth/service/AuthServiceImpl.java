@@ -10,6 +10,7 @@ import com.najda.backend.auth.dto.RegisterCitizenRequest;
 import com.najda.backend.auth.dto.RegisterCitizenWithPasswordRequest;
 import com.najda.backend.auth.dto.RegisterEmployeeRequest;
 import com.najda.backend.auth.util.EmailAddresses;
+import com.najda.backend.exceptions.EmailNotVerifiedException;
 import com.najda.backend.exceptions.PhoneAlreadyInUseException;
 import com.najda.backend.exceptions.ResourceNotFoundException;
 import com.najda.backend.exceptions.EmailAlreadyRegisteredException;
@@ -17,6 +18,7 @@ import com.najda.backend.facility.model.Facility;
 import com.najda.backend.facility.model.FacilityType;
 import com.najda.backend.facility.repository.FacilityRepository;
 import com.najda.backend.facility.service.FacilityService;
+import com.najda.backend.security.token.VerifiedToken;
 import com.najda.backend.security.util.TemporaryPasswordGenerator;
 import com.najda.backend.unit.model.ResponseUnit;
 import com.najda.backend.unit.model.UnitStatus;
@@ -65,18 +67,24 @@ public class AuthServiceImpl implements AuthService {
     private final EmailAvailabilityService emailAvailabilityService;
     private final TransactionTemplate transactionTemplate;
     private final LegalConsentService legalConsentService;
+    private final SignupBrake signupBrake;
 
     // ------------------------------------------------------------------
-    // Citizen: existing Firebase identity (Google / phone)
+    // Citizen: existing Firebase identity (Google)
     // ------------------------------------------------------------------
 
     @Override
-    public ResponseEntity<?> registerCitizen(String firebaseUid, String provider, RegisterCitizenRequest request) {
-        if (userRepository.findByFirebaseUid(firebaseUid).isPresent()) {
+    public ResponseEntity<?> registerCitizen(VerifiedToken identity, RegisterCitizenRequest request) {
+        if (userRepository.findByFirebaseUid(identity.uid()).isPresent()) {
             return ResponseEntity.status(409).body(Map.of("error", "This account is already registered"));
         }
+        if (!identity.emailVerified() || identity.email() == null) {
+            throw new EmailNotVerifiedException();
+        }
+        signupBrake.beforeCreatingAccount();
 
-        User user = newCitizen(firebaseUid, request.firstName(), request.lastName(), request.email(), requireCitizenRole());
+        // The proven address, never the one in the request: that could be anybody's.
+        User user = newCitizen(identity.uid(), request.firstName(), request.lastName(), identity.email(), requireCitizenRole());
         user.setPhone(request.phone());
         AddressSupport.apply(user, request.addressDetails());
         user.setGender(request.gender());
@@ -84,7 +92,7 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
         legalConsentService.acceptLatest(user.getId());
-        firebaseClaimsService.syncRoleClaim(firebaseUid, CITIZEN_ROLE);
+        firebaseClaimsService.syncRoleClaim(identity.uid(), CITIZEN_ROLE);
 
         return ResponseEntity.status(201).body(userMapper.toResponse(user));
     }
@@ -115,6 +123,8 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.existsByPhoneAndPhoneVerifiedTrue(phone)) {
             throw new PhoneAlreadyInUseException();
         }
+
+        signupBrake.beforeCreatingAccount();
 
         Role citizenRole = requireCitizenRole();
         UserRecord firebaseUser = createVerifiedFirebaseUser(email, firstName, lastName, request.password());

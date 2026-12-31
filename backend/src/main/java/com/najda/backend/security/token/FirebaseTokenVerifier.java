@@ -12,7 +12,7 @@ public class FirebaseTokenVerifier implements TokenVerifier {
     public VerifiedToken verify(String idToken) throws InvalidTokenException {
         try {
             FirebaseToken token = FirebaseAuth.getInstance().verifyIdToken(idToken);
-            return new VerifiedToken(token.getUid(), token.getEmail(), (String) token.getClaims().get("phone_number"));
+            return new VerifiedToken(token.getUid(), token.getEmail(), token.isEmailVerified(), (String) token.getClaims().get("phone_number"));
         } catch (FirebaseAuthException | IllegalArgumentException e) {
             throw new InvalidTokenException("Firebase token verification failed", e);
         }
