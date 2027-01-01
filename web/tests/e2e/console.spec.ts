@@ -1,7 +1,6 @@
 import { expect, test, type BrowserContextOptions } from "@playwright/test";
 import { open } from "./stack/browser";
 import { Api, type Account } from "./stack/client";
-import { URLS } from "./stack/env.mjs";
 
 /** What people see and do, in real browsers. Everything outside the test stack is replaced: maps, routes, analytics. */
 
@@ -135,8 +134,4 @@ test("pages that do not exist, and pages in someone else's frame, are handled pr
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(headers["x-powered-by"]).toBeUndefined();
-});
-
-test("the web app tells the mobile app which backend to use", async ({ request }) => {
-  expect(await (await request.get("/api/app-config")).json()).toEqual({ apiBaseUrl: URLS.backend, wsUrl: `${URLS.backend.replace("http", "ws")}/ws` });
 });

@@ -5,7 +5,6 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../utils/clean_url.dart';
 import 'flavor.dart';
-import 'server_address.dart';
 
 /// Thrown at startup when the flavor's env file is missing values. Caught in
 /// `bootstrap()` and shown on screen: a missing config value should fail
@@ -25,8 +24,9 @@ class MissingConfigException implements Exception {
 class AppConfig {
   const AppConfig({
     required this.flavor,
-    required this.server,
+    required this.apiBaseUrl,
     required this.webAppUrl,
+    required this.wsUrl,
     required this.firebase,
     required this.googleWebClientId,
     required this.googleIosClientId,
@@ -34,8 +34,9 @@ class AppConfig {
   });
 
   final Flavor flavor;
-  final ServerAddress server;
+  final String apiBaseUrl;
   final String webAppUrl;
+  final String wsUrl;
   final FirebaseOptions firebase;
   final String googleWebClientId;
 
@@ -43,20 +44,6 @@ class AppConfig {
   /// GoogleService-Info.plist to read it from.
   final String googleIosClientId;
   final EmailJsConfig emailJs;
-
-  String get apiBaseUrl => server.apiBaseUrl;
-  String get wsUrl => server.wsUrl;
-
-  /// The same configuration, talking to another backend.
-  AppConfig withServer(ServerAddress server) => AppConfig(
-    flavor: flavor,
-    server: server,
-    webAppUrl: webAppUrl,
-    firebase: firebase,
-    googleWebClientId: googleWebClientId,
-    googleIosClientId: googleIosClientId,
-    emailJs: emailJs,
-  );
 
   static Future<AppConfig> load(Flavor flavor) async {
     await dotenv.load(fileName: flavor.envFile);
@@ -122,11 +109,9 @@ class AppConfig {
 
     return AppConfig(
       flavor: flavor,
-      server: ServerAddress(
-        apiBaseUrl: cleanUrl(apiBaseUrl),
-        wsUrl: cleanUrl(wsUrl),
-      ),
+      apiBaseUrl: cleanUrl(apiBaseUrl),
       webAppUrl: cleanUrl(webAppUrl),
+      wsUrl: cleanUrl(wsUrl),
       firebase: firebase,
       googleWebClientId: googleWebClientId,
       googleIosClientId: googleIosClientId,

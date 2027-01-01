@@ -78,14 +78,14 @@ it runs only on request, so that a test can never touch real data.
 \begin{tabular}{@{}>{\bfseries\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
 \rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Suite} & \textcolor{white}{\sffamily\bfseries\small Command} & \textcolor{white}{\sffamily\bfseries\small Result} \\
 Backend tests (46 classes) & \code{./mvnw test} in \code{backend/} & 281 tests; 280 passed, 1 skipped (runs on request) \\
-Mobile tests & \code{flutter test} in \code{mobile/} & 72 run; all passed \\
+Mobile tests & \code{flutter test} in \code{mobile/} & 69 run; all passed \\
 Web tests & \code{npm test} in \code{web/} & 37 run; all passed \\
-Browser and workflow tests & \code{npm run test:e2e} in \code{web/} & 23 run; all passed (TC-31 to TC-40) \\
+Browser and workflow tests & \code{npm run test:e2e} in \code{web/} & 22 run; all passed (TC-31 to TC-40) \\
 Scenarios by hand & TC-01 to TC-30 (\cref{tab:tests-scenarios}) & 30 of 30 passed, before phone reports and dispatcher ownership were added \\
 \end{tabular}
 \end{table}
 
-Of the 413 automated tests, 412 passed and one was skipped on purpose. The browser and workflow tests start the packaged
+Of the 409 automated tests, 408 passed and one was skipped on purpose. The browser and workflow tests start the packaged
 backend, which applies every Flyway migration to an empty PostgreSQL database and lets Hibernate validate the schema
 against every entity, so they also confirm that the database and the code agree. The AI service has its own 66 test
 functions, which are not part of these figures. Because each suite is a single command, and the scenarios are written
