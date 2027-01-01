@@ -136,9 +136,8 @@ The Flutter app is organised into feature folders --- \code{auth}, \code{account
 \code{chat}, \code{responder}, \code{handoff}, \code{kyc}, \code{legal}, \code{medical}, \code{notifications},
 \code{guidance}, \code{applications}, \code{settings} and \code{status} --- over a \code{core} layer for networking, live
 updates, push, storage, localisation, routing, security and theming. State is held in Riverpod providers; navigation uses
-go\_router with guards that route a user by role, by profile completeness, by legal consent and by the app lock. At start the app asks the web application which backend
-address to use, accepts only encrypted addresses of the project itself, and keeps the last good answer, so the backend can
-move to another server without a new release.
+go\_router with guards that route a user by role, by profile completeness, by legal consent and by the app lock. The report page
+opens from what the app already knows and never waits for the server, so the button works with a slow or missing connection.
 
 \subsection{Offline-first reporting}
 The outbox is the most safety-critical piece of the client. When a report cannot be sent, it is first written to disk
