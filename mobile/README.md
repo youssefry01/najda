@@ -43,8 +43,6 @@ Android APK is built by CI on every `v*` tag. iOS is not configured yet (the Dar
 
 `FIREBASE_ANDROID_APP_ID` (per flavor) is required for push and for phone verification on real devices. All three env files are git-ignored. `.env.example` is the template (every key is documented in it). Missing values fail loudly on launch with a screen that names the keys, instead of a silent 404 later. Because `pubspec.yaml` declares each env file with a `flavors:` filter, **a production APK never contains the test or local configuration.**
 
-**The backend can move without a new release.** At every start the app asks the web app (`WEB_APP_URL`) for `/api/app-config` and uses the addresses published there. It accepts only `https`/`wss` on `*.najda.tech` or the Render hosts listed in `server_address.dart`. Without an answer it uses the last published address, then `API_BASE_URL` / `WS_URL` from the env file. The local flavor never asks.
-
 ## First-time setup
 
 ```bash
@@ -88,7 +86,7 @@ lib/
     routing/      OSRM client with a fallback router
     security/     app lock (biometrics), lock screen, biometric_authenticator.dart
     status/       backend status pill
-    config/       Flavor enum, typed AppConfig loaded from the flavor's env file, server_address.dart (where the backend is)
+    config/       Flavor enum, typed AppConfig loaded from the flavor's env file
     network/      ApiClient (Dio), ApiException, JSON helpers, connectivity check
     router/       app_router.dart (every route + the single redirect), app_shell.dart (Home / Account bar; Home / Shift & Missions / Account for responders),
                   route_paths.dart (`areaOf(context)`: /citizen or /responder),

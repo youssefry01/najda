@@ -31,19 +31,23 @@ class CitizenHomeScreen extends ConsumerWidget {
   /// another.
   /// [category] is only passed by the explicit quick-report buttons; the generic
   /// SOS leaves it out so the form keeps whatever the person had chosen.
-  Future<void> _openReport(
+  ///
+  /// Decides from what the app already knows and never waits for the server: with a
+  /// slow or missing connection, this button would otherwise seem dead for minutes.
+  void _openReport(
     BuildContext context,
     WidgetRef ref,
     IncidentCategory? category,
-  ) async {
+  ) {
+    // A second tap while the page is already opening. Asked of the router, because the page covers the tab bar and
+    // this screen stays the current one in its own tab.
+    final here = GoRouterState.of(context).uri.path;
+    if (GoRouter.of(context).state.uri.path != here) return;
+
     // Verification first: when it is missing it is the real reason nothing can be sent, and the
-    // verification screen explains it (with the emergency numbers). Offline, this fails open:
-    // the server still enforces it.
-    final blocked = await ref
-        .read(kycStateProvider.future)
-        .then((state) => state.blocksReporting, onError: (_) => false);
-    if (!context.mounted) return;
-    if (blocked) {
+    // verification screen explains it (with the emergency numbers). Not known yet counts as
+    // allowed: the server still enforces it.
+    if (ref.read(kycBlocksReportingProvider)) {
       unawaited(context.push('${areaOf(context)}/verify'));
       return;
     }
