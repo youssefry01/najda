@@ -58,6 +58,9 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 | Hospital transfers | `/api/hospital-transfers` | Recommendation, selection, status progression, vitals. Responses carry `incidentId`, `reportedFor` and the destination hospital's coordinates. `GET /incident/{id}` (dispatch and admin) lists an incident's transfers for the live maps. Access is **facility-based** ("are you linked to this hospital"), so a hospital's manager reaches the dashboard without a role change |
 | Chat | `/api/incidents/{id}/chat` | Scoped to active participants for sending; readable by anyone who was ever a participant |
 | First-responder applications | `/api/first-responder-applications` | Atomic submission with required documents, admin review |
+| Emergency devices | `/api/devices/{deviceId}`, `/api/admin/devices` | Signed events, heartbeat and status for buttons and sensors, and their administration. See [docs/device-api.md](docs/device-api.md) |
+| Safety guidance | `/api/guidance` | What citizens read while they wait; admins edit it (`PUT`) |
+| Terms and Privacy | `/api/legal/documents/{type}`, `/api/legal/consent` | Published versions (only a Super Admin publishes) and each user's acceptance |
 | Support | `/api/support-messages` | Server-side rate limiting for the Support page |
 | WebSocket | `/ws` | STOMP endpoint with 10 s heartbeats both ways. `CONNECT` needs the Firebase ID token in an `Authorization` header, clients cannot send, and `LiveTopicPolicy` decides who may listen to what. `/topic/incidents`, `/topic/missions`, `/topic/units`, `/topic/hospital-transfers` (payload-free), per-transfer vitals topics, plus payload-free per-incident nudges at `/topic/incidents/{id}/responders` and `/topic/incidents/{id}/presence`, and a payload-free per-user nudge at `/topic/users/{id}/notifications` whenever a notification is created |
 
@@ -96,9 +99,13 @@ Every notable moment in a response produces notifications — an inbox entry for
 | Unit rejects / withdraws | dispatchers, admins | `MISSION_REJECTED` *(urgent)* / `MISSION_WITHDRAWN` |
 | Unit accepts, goes en route, arrives | the citizen | `INCIDENT_ACCEPTED` / `INCIDENT_EN_ROUTE` / `INCIDENT_ARRIVED` |
 | Incident resolved, closed as duplicate, closed as false report | the citizen | `INCIDENT_RESOLVED` / `INCIDENT_CLOSED_DUPLICATE` / `INCIDENT_CLOSED_FALSE_REPORT` |
+| The dispatcher handling an incident goes offline | dispatchers, admins | `INCIDENT_UNATTENDED` *(urgent)* |
+| A colleague takes an incident over | the previous owner | `INCIDENT_TAKEN_OVER` |
 | Ambulance selects a hospital | that hospital's staff | `PATIENT_INCOMING` *(urgent)* |
 | Chat message | the other side: from the citizen → live crew and dispatchers; from anyone else → the citizen | `CHAT_MESSAGE` |
 | Responder application submitted / approved / rejected | admins / the applicant | `APPLICATION_SUBMITTED` / `APPLICATION_APPROVED` / `APPLICATION_REJECTED` |
+| Emergency device needs attention, goes silent, is back | the person responsible for it, admins | `DEVICE_ALERT` *(urgent)* / `DEVICE_OFFLINE` / `DEVICE_ONLINE` |
+| New Terms or Privacy version | the users it concerns | `LEGAL_UPDATED` |
 
 Nobody is ever notified of their own action.
 
@@ -106,7 +113,7 @@ Nobody is ever notified of their own action.
 
 **Devices.** `POST /api/notifications/devices` takes `{token, platform: ANDROID|IOS|WEB, locale}` and is an idempotent upsert — clients call it on every launch and after a language change. A token belongs to one user at a time: whoever signs in on a shared phone takes it over, and clients unregister on sign-out. A token FCM reports as `UNREGISTERED` is deleted immediately; a nightly job purges notifications and devices older than 90 days.
 
-**Priorities.** Urgent types (new incident, mission offered, mission rejected, patient incoming) go as high-priority FCM messages with a short TTL (a mission offer is worthless after a few minutes) on the Android `najda_urgent` channel; the rest use `najda_updates`. The channel ids are a contract with the Android app, which creates them at start-up.
+**Priorities.** Urgent types (marked in the table) go as high-priority FCM messages with a short TTL (a mission offer is worthless after a few minutes) on the Android `najda_urgent` channel; the rest use `najda_updates`. The channel ids are a contract with the Android app, which creates them at start-up.
 
 **Privacy.** A push never contains chat text or medical data — only that something happened and where to open it. A burst of chat messages collapses into one unread notification per incident per minute.
 
@@ -184,7 +191,7 @@ People verify with **Didit** (hosted page: ID photo + liveness + face match). NA
 
 * **The backend owns the truth.** `users.kyc_status` (`NOT_STARTED`, `IN_PROGRESS`, `IN_REVIEW`, `VERIFIED`, `DECLINED`, `EXPIRED`, `ABANDONED`) changes only through Didit's **signed webhook** (HMAC-SHA256 of the exact request bytes with the destination secret, timestamp within 5 minutes, constant-time comparison), a **reconciliation against Didit's own API** (the backend calls Didit with its API key and reads the answer itself; see **Self-healing**), or an admin's audited override. A client can never say "I am verified". An `Approved` webhook is additionally **confirmed with Didit's decision API** before the account is marked verified; if that call fails the endpoint answers 5xx and Didit retries.
 * **Sessions.** `vendor_data` is `<DIDIT_VENDOR_PREFIX><user id>` (for example `local-1`, `test-1`, `prod-1`). The prefix is what lets several deployments, each with its own database and overlapping user ids, share one Didit application without being mistaken for each other: a webhook or result whose `vendor_data` does not carry this server's prefix is ignored. Starting again first settles the session we already have (see **Self-healing**), then creates a new one; webhooks for an older session are ignored. A late "in progress" never undoes a finished result; a final verdict (including a reviewer changing their mind) always applies. Deliveries are idempotent on `event_id` (`kyc_webhook_events`, purged after 7 days).
-* **Environments.** The API key is the environment (a Sandbox and a Live application in Didit). `DIDIT_ENVIRONMENT` says which one this server uses, and a webhook from the other is ignored: a a sandbox session can never verify a real account. Local, test and production can all use the Live application (set a different `DIDIT_VENDOR_PREFIX` on each: `local-`, `test-`, `prod-`) or the Sandbox one (switch the key, workflow id, webhook secret and `DIDIT_ENVIRONMENT` together).
+* **Environments.** The API key is the environment (a Sandbox and a Live application in Didit). `DIDIT_ENVIRONMENT` says which one this server uses, and a webhook from the other is ignored: a sandbox session can never verify a real account. Local, test and production can all use the Live application (set a different `DIDIT_VENDOR_PREFIX` on each: `local-`, `test-`, `prod-`) or the Sandbox one (switch the key, workflow id, webhook secret and `DIDIT_ENVIRONMENT` together).
 * **Privacy.** Stored: status, the provider's session id, timestamps, a short generic reason ("Document expired"). Never: the document, the photos, the name or the number. They live at Didit.
 * **The gate** is in `IncidentController.submit`: 403 with the code `KYC_REQUIRED` (the message includes the emergency numbers) unless `KYC_REQUIRED=false`, the role is exempt (`KYC_EXEMPT_ROLES`), the account is grandfathered (`KYC_GRANDFATHER_BEFORE`) or the person is `VERIFIED`. Citizens AND responders are gated: a responder reports as a member of the public.
 * **Rollout.** Deploy with `KYC_REQUIRED=false`, test in the sandbox, then switch it on, ideally with `KYC_GRANDFATHER_BEFORE` set so existing accounts are invited to verify rather than locked out the same day.
@@ -194,7 +201,7 @@ People verify with **Didit** (hosted page: ID photo + liveness + face match). NA
 
 ## Docker
 
-The repository's root `docker-compose.yml` runs Postgres + backend + web (`docker compose up --build`); see the root README for the three env files. The backend image is a two-stage build (Maven -> JRE 21), runs as a non-root user, is health-checked on `/api/health`, and takes JVM flags from `JAVA_OPTS`. Secrets are never baked into an image: `.env` and the Firebase key are excluded by `.dockerignore` and mounted at run time. Flyway applies every migration at start.
+The repository's root `docker-compose.yml` runs Postgres + AI service + backend + web (`docker compose up --build`); see the root README for the three env files. The backend image is a two-stage build (Maven -> JRE 21), runs as a non-root user, is health-checked on `/api/health`, and takes JVM flags from `JAVA_OPTS`. Secrets are never baked into an image: `.env` and the Firebase key are excluded by `.dockerignore` and mounted at run time. Flyway applies every migration at start.
 
 ## Environment variables
 
@@ -237,7 +244,7 @@ INCIDENT_MANUAL_PIN_MAX_RADIUS_METERS=300  # how far a manual pin may be from th
 
 # Push notifications (both optional)
 PUSH_ENABLED=true                          # false: store notifications and nudge open apps, but send no FCM push
-WEB_BASE_URL=https://najda-web.vercel.app  # where a web-push notification sends the user when clicked (must be https for push links)
+WEB_BASE_URL=https://www.najda.tech  # where a web-push notification sends the user when clicked (must be https for push links)
 
 # Browser origins allowed to call the API and /ws, comma-separated. Required in prod
 CORS_ALLOWED_ORIGINS=

@@ -11,6 +11,7 @@
 \textbf{Web CI} & Pull request and main & Static analysis, type check, unit tests and a check for known vulnerabilities.\\
 \textbf{Full workflow} & Pull request and main & Starts PostgreSQL 17, the packaged backend, the web console and a local identity service, and runs the browser and workflow tests.\\
 \textbf{Mobile CI} & Pull request & Gets dependencies, generates localisation, runs static analysis and the tests.\\
-\textbf{Build test APK} & Manual & Builds a private test APK with a test keystore after analysis.\\
+\textbf{iOS CI} & Pull request or manual & Builds the iPhone app, without signing, and starts it in a simulator.\\
+\textbf{Build test APK} & Manual & Builds the test APK with the test keystore after analysis and publishes it as a pre-release.\\
 \textbf{Release mobile} & Pushed version tag & Builds the production APK with the release keystore after analysis and publishes it to GitHub Releases.\\
 \end{longtable}}
