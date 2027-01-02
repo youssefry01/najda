@@ -161,6 +161,13 @@
             "en": "Map tiles and driving directions are computed by third-party mapping services. Neither receives account information — only the coordinates needed to render a map or a route. Identity verification is performed by Didit, which receives the verification data described above; it does not receive your medical profile or incident reports.",
             "ar": "يتم توفير خرائط الطرق واتجاهات القيادة عبر خدمات خرائط تابعة لجهات خارجية. لا تتلقى أي منها معلومات عن الحساب — فقط الإحداثيات اللازمة لعرض خريطة أو مسار. ويتم التحقق من الهوية عبر Didit التي تتلقى بيانات التحقق الموضحة أعلاه، ولا تتلقى ملفك الطبي ولا بلاغات الحوادث."
           }
+        },
+        {
+          "type": "PARAGRAPH",
+          "text": {
+            "en": "First-aid videos and their preview pictures come from YouTube. Viewing them connects your device to YouTube, under Google’s privacy policy.",
+            "ar": "فيديوهات الإسعافات الأولية وصورها المصغّرة مصدرها يوتيوب. عند عرضها يتصل جهازك بيوتيوب وفقًا لسياسة خصوصية Google."
+          }
         }
       ]
     },
@@ -174,8 +181,8 @@
         {
           "type": "PARAGRAPH",
           "text": {
-            "en": "We do not sell, rent, or share your data with advertisers. This project carries no advertising and no analytics beyond what's needed to operate the platform itself.",
-            "ar": "لا نبيع أو نؤجر أو نشارك بياناتك مع المعلنين. لا تحتوي هذه المنصة على أي إعلانات أو تحليلات تتجاوز ما هو ضروري لتشغيل المنصة نفسها."
+            "en": "We do not sell, rent, or share your data with advertisers. The “Learn first aid” page shows offers from partner training centres. They are the same for everyone, and NAJDA gives the centres no information about you. There is no other advertising, and no analytics beyond what's needed to operate the platform itself.",
+            "ar": "لا نبيع أو نؤجر أو نشارك بياناتك مع المعلنين. تعرض صفحة «تعلّم الإسعافات الأولية» عروضًا من مراكز تدريب شريكة، وهي واحدة للجميع، ولا يقدّم نجدة للمراكز أي معلومات عنك. لا توجد إعلانات أخرى، ولا تحليلات تتجاوز ما هو ضروري لتشغيل المنصة نفسها."
           }
         }
       ]

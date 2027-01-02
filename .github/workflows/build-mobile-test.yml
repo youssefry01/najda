@@ -1,7 +1,8 @@
-name: Build test APK (private)
+name: Build test APK
 
 # Manual run. Produces your own test build (.env.test, package
-# com.najda.mobile.test) as a workflow artifact -- nothing is released.
+# com.najda.mobile.test) and replaces the `test-latest` pre-release; it never
+# becomes the latest release.
 
 on:
   workflow_dispatch:

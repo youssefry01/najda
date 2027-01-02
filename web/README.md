@@ -31,7 +31,7 @@ The Next.js console every role signs into — citizen emergency reporting, dispa
 | `/manager` | Facility manager | The manager's workspace: units (add / rename / delete-or-retire with a warning) and staff (add / disable / enable) of their one facility; a hospital manager also gets a link to `/hospital` |
 | `/admin`, `/admin/facilities`, `/admin/units`, `/admin/incidents`, `/admin/applications` | Admin+ | Full account/facility/unit/incident/application management, including Firebase↔database reconciliation |
 | `/admin/devices`, `/admin/guidance`, `/admin/first-aid`, `/admin/legal` | Admin+ | Emergency devices, the guidance shown to citizens, the first-aid videos and training centres, and the published Terms and Privacy versions |
-| `/first-aid` | Everyone | Learn first aid: videos (YouTube is only loaded when someone presses play), what a course covers, and partner training centres |
+| `/first-aid` | Everyone | Learn first aid: videos (only their preview pictures come from YouTube until someone presses play), what a course covers, and partner training centres |
 | `/support`, `/terms`, `/privacy`, `/about` | Everyone | Static/utility pages |
 | `/status` | Everyone | Backend status: API health, response time, last check |
 

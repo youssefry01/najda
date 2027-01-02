@@ -38,7 +38,7 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 | Complete profile | `PATCH /api/users/me/complete-profile` | Completes a new (Google sign-up) account in one atomic request: name, address, gender and, unless a verified number is on file, the phone. One transaction, one row lock — see the concurrency note under *A few things worth knowing* |
 | Medical profile | `/api/users/me/medical-profile` | The caller's own profile: `GET` (an empty profile if none), `PUT` (full replacement), `DELETE`. There is no user id in the path — a user can only ever touch their own |
 | Firebase sync | `/api/admin/firebase-sync` | Detects and resolves drift between Firebase accounts and database rows: create a database profile for a Firebase-only user, create a Firebase account for a database-only user (`POST /postgres-user/{id}/sync`), or delete either side (Super Admin only) |
-| Facilities | `/api/facilities` | CRUD, OSM-backed seeding, address backfill. `GET /page?type=&q=&page=&size=` is the server-filtered, paged list for the admin table (the database holds every seeded hospital and station: never download them all) |
+| Facilities | `/api/facilities` | CRUD, OSM-backed seeding (`POST /api/admin/facilities/seed-once`), address backfill. `GET /page?type=&q=&page=&size=` is the server-filtered, paged list for the admin table (the database holds every seeded hospital and station: never download them all) |
 | Facility manager | `/api/manager/**` | `FACILITY_MANAGER` only: `GET /me`, units (`GET/POST /units`, `PATCH /units/{id}`, `GET /units/{id}/delete-impact`, `DELETE /units/{id}`), staff (`GET/POST /staff`, `POST /staff/{id}/disable\|enable`). Every limit is enforced in `FacilityManagerService` |
 | Units | `/api/units` | CRUD, location reporting, reset-to-facility (unit LEAD or admin), status reconciliation. Responses include the owning user for `FIRST_RESPONDER` units |
 | Incidents | `/api/incidents` | Submission (with an optional shareMedicalProfile flag and an optional `clientRequestId` that makes a retry return the original incident; the location is validated: inside Egypt, and a manual pin only when enabled and near the device's GPS fix), queue/active views, history, injured-count edits, citizen cancellation (reason required), false-report marking (dispatcher+; clearing is admin-only), AI retry, duplicate marking/dismissal |
@@ -55,7 +55,7 @@ Spring Boot API powering every role in NAJDA: incident intake, dispatch, shift a
 | Notifications | `/api/notifications` | The caller's inbox (`GET`, newest first, keyset-paged with `before`/`limit`), `GET /unread-count`, `POST /{id}/read`, `POST /read-all`, and push-device registration (`POST /devices`, `DELETE /devices?token=`). Open to every signed-in role; a user can only ever touch their own |
 | Shifts | `/api/shifts` | Start/join/leave/end, admin force-end |
 | Missions | `/api/missions` | Offer, accept/reject, en-route/arrived/complete, withdraw, dispatcher cancel |
-| Hospital transfers | `/api/hospital-transfers` | Recommendation, selection, status progression, vitals. Responses carry `incidentId`, `reportedFor` and the destination hospital's coordinates. `GET /incident/{id}` (dispatch and admin) lists an incident's transfers for the live maps. Access is **facility-based** ("are you linked to this hospital"), so a hospital's manager reaches the dashboard without a role change |
+| Hospital transfers | `/api/hospital-transfers`, `/api/hospital-dashboard/incoming` | Recommendation, selection, status progression, vitals. Responses carry `incidentId`, `reportedFor` and the destination hospital's coordinates. `GET /incident/{id}` (dispatch and admin) lists an incident's transfers for the live maps. Access is **facility-based** ("are you linked to this hospital"), so a hospital's manager reaches the dashboard without a role change |
 | Chat | `/api/incidents/{id}/chat` | Scoped to active participants for sending; readable by anyone who was ever a participant |
 | First-responder applications | `/api/first-responder-applications` | Atomic submission with required documents, admin review |
 | Emergency devices | `/api/devices/{deviceId}`, `/api/admin/devices` | Signed events, heartbeat and status for buttons and sensors, and their administration. See [docs/device-api.md](docs/device-api.md) |
@@ -206,7 +206,7 @@ The repository's root `docker-compose.yml` runs Postgres + AI service + backend 
 
 ## Environment variables
 
-The main ones; `.env.example` lists them all, including identity verification, media AI and app releases.
+The main ones. `.env.example` has every setting a server needs, including identity verification, media AI and app releases; the remaining switches have defaults in `application.yaml`.
 
 ```
 # Firebase Admin SDK — path to the service account JSON key (also used to send FCM push)
