@@ -7,6 +7,7 @@
 \endhead
 \bottomrule\endlastfoot
 POST /\allowbreak{}api/\allowbreak{}incidents & Submit a report (idempotent) & citizen roles\\
+GET /\allowbreak{}api/\allowbreak{}config/\allowbreak{}incident-location & Read the location rules: manual pin, its radius and Egypt’s outline & any\\
 GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}mine; GET /\allowbreak{}api/\allowbreak{}incidents/\allowbreak{}\{id\} & Own incidents; one incident & any (scoped)\\
 POST /\allowbreak{}api/\allowbreak{}phone-reports; PUT /\allowbreak{}api/\allowbreak{}phone-reports/\allowbreak{}\{id\} & File or correct a report for a caller & D, A, SA\\
 GET /\allowbreak{}api/\allowbreak{}phone-reports/\allowbreak{}nearby; GET .../\allowbreak{}address-search & Open incidents near a point; search an address & D, A, SA\\
