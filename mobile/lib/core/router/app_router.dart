@@ -14,6 +14,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/profile_error_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/first_aid/presentation/first_aid_screen.dart';
 import '../../features/home/presentation/citizen_home_screen.dart';
 import '../../features/home/presentation/field_home_screen.dart';
 import '../../features/home/presentation/desk_home_screen.dart';
@@ -46,6 +47,7 @@ abstract final class Routes {
   static const medicalOnboarding = '/medical-onboarding';
   static const settings = '/settings';
   static const notifications = '/notifications';
+  static const firstAid = '/first-aid';
   static const citizen = '/citizen';
   static const responder = '/responder';
 
@@ -118,6 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.notifications,
         builder: (_, _) => const NotificationsScreen(),
       ),
+      GoRoute(path: Routes.firstAid, builder: (_, _) => const FirstAidScreen()),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: '/terms', builder: (_, _) => const TermsScreen()),

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { X, LayoutDashboard, UserPlus, LogIn, LogOut, User as UserIcon } from "lucide-react";
+import { X, HeartPulse, LayoutDashboard, UserPlus, LogIn, LogOut, User as UserIcon } from "lucide-react";
 import type { User } from "@/types/user";
 import { getRoleHome } from "@/lib/auth/roles";
 import ThemeToggle from "./ThemeToggle";
@@ -69,10 +69,6 @@ export default function MobileMenu({
         </div>
 
         <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-          {/* role-specific nav links go here once routes exist -- same
-              placeholder as the desktop <nav>, just rendered full-width
-              for touch targets instead of a horizontal row */}
-
           {user && user.roleName !== "CITIZEN" && (
             <Link href={getRoleHome(user.roleName)} onClick={onClose} className={MENU_ITEM}>
               <LayoutDashboard className={ICON} />
@@ -84,6 +80,13 @@ export default function MobileMenu({
             <Link href="/account" onClick={onClose} className={MENU_ITEM}>
               <UserIcon className={ICON} />
               {t("account")}
+            </Link>
+          )}
+
+          {(!user || user.roleName === "CITIZEN") && (
+            <Link href="/first-aid" onClick={onClose} className={MENU_ITEM}>
+              <HeartPulse className={ICON} />
+              {t("firstAid")}
             </Link>
           )}
 

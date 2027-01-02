@@ -228,6 +228,11 @@ function ApplyContent() {
       <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-1">{t("title")}</h1>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{t("subtitle")}</p>
 
+      <p className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        {t("noTraining")}{" "}
+        <Link href="/first-aid" className="font-medium text-blue-600 hover:underline dark:text-blue-400">{t("learnFirstAid")}</Link>
+      </p>
+
       <PreviousApplications applications={applications?.filter((a) => a.status !== "PENDING") ?? []} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">

@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n_x.dart';
 import '../../../core/storage/preferences.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/error_messages.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -264,6 +265,21 @@ class _BecomeResponderScreenState extends ConsumerState<BecomeResponderScreen> {
           Text(
             l10n.becomeResponderPageSubtitle,
             style: TextStyle(fontSize: 14, color: p.textMuted),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            onTap: () => context.push(Routes.firstAid),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.becomeResponderPageNoTraining,
+                    style: TextStyle(fontSize: 14, height: 1.4, color: p.text),
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: p.textMuted),
+              ],
+            ),
           ),
           if (previous.isNotEmpty) ...[
             const SizedBox(height: 16),

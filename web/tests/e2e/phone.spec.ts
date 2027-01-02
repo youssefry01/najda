@@ -7,11 +7,11 @@ import { Api, type Account } from "./stack/client";
 const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 
 const PAGES: [Account, string[]][] = [
-  ["superAdmin", ["/admin", "/admin/facilities", "/admin/units", "/admin/incidents", "/admin/devices", "/admin/applications", "/admin/legal", "/admin/guidance", "/account"]],
+  ["superAdmin", ["/admin", "/admin/facilities", "/admin/units", "/admin/incidents", "/admin/devices", "/admin/applications", "/admin/legal", "/admin/guidance", "/admin/first-aid", "/account"]],
   ["sara", ["/dispatch", "/notifications"]],
   ["ambulance", ["/responder"]],
   ["hospital", ["/hospital"]],
-  ["citizen", ["/emergency", "/", "/about", "/support", "/terms", "/status"]],
+  ["citizen", ["/emergency", "/", "/first-aid", "/about", "/support", "/terms", "/status"]],
 ];
 
 /** What reaches past the edge of the screen, except inside a strip that is meant to scroll sideways. */

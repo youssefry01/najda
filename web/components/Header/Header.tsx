@@ -41,7 +41,11 @@ export default function Header() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-5">
-            {/* role-specific nav links go here once routes exist */}
+            {(!user || user.roleName === "CITIZEN") && (
+              <Link href="/first-aid" className="text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+                {t("firstAid")}
+              </Link>
+            )}
           </nav>
         </div>
 

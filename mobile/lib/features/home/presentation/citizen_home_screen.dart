@@ -11,6 +11,7 @@ import '../../../core/layout/responsive.dart';
 import '../../../core/location/location_sharing.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/screen_scaffold.dart';
+import '../../first_aid/presentation/widgets/learn_first_aid_card.dart';
 import '../../incident/application/active_incident_provider.dart';
 import '../../incident/application/outbox_controller.dart';
 import '../../incident/domain/incident.dart';
@@ -181,6 +182,7 @@ class CitizenHomeScreen extends ConsumerWidget {
                 ),
             ],
           ),
+          const LearnFirstAidCard(),
           const SizedBox(height: 16),
         ],
       ),
