@@ -54,8 +54,8 @@ carries Push, so it needs a paid account. Once you have one, add
    flavor): `DEVELOPMENT_TEAM = ABCDE12345`. With a free Apple ID the bundle id must be unique to you; if Xcode says it
    is unavailable, change the suffix in `lib/core/config/flavor.dart` **and** `ios/Flutter/flavors/<flavor>.xcconfig`
    (the preflight fails if they disagree).
-6. **Backend:** confirm it accepts device registrations with `platform: "IOS"` and sends FCM messages with an APNs
-   payload. (I could only see the mobile code, not the backend.)
+6. **Backend:** nothing to do. It accepts device registrations with `platform: "IOS"` and sends them an APNs payload
+   (`FcmPushSender`).
 
 ## 4. Verification ladder
 

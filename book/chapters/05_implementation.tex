@@ -212,7 +212,7 @@ The backend and the AI service are packaged as container images; the backend ima
 non-root user, and the AI service publishes no port in the local stack. A single Compose file starts PostgreSQL, the AI service, the backend
 and the web console in the right order, waiting for the database to be healthy. GitHub Actions runs the AI service tests
 and image build on every push; tests the backend, the web console and the mobile app, and runs the main workflows in a real
-browser, on every pull request; and on a version tag builds and publishes the
+browser, on every pull request; builds the iPhone app and starts it in a simulator when the app changes; and on a version tag builds and publishes the
 signed production APK (\cref{tab:pipelines}). Configuration is entirely environment-driven (Appendix~\ref{app:configuration}).
 
 \section{Engineering Challenges and Solutions}

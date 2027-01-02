@@ -48,7 +48,7 @@ make clean
 | College logo | replace `figures/branding/logo.jpeg` |
 | Colours, fonts, spacing, heading look | `config/style.tex`, `config/fonts.tex`, `config/packages.tex` |
 | Text of a chapter | the matching file in `chapters/` |
-| A diagram | edit its source in `docs/uml_scripts/` (see that README), re-render, copy the PNG into `figures/diagrams/` |
+| A diagram | edit its source (kept outside the repository), re-render, copy the PNG into `figures/diagrams/` |
 | Screenshots | add PNG files to `figures/screenshots/` using the names in its README; screenshots are always shown whole, lined up side by side; oversized ones get a safe-size copy via `make images` (see that README) |
 | References | `bibliography/references.bib`, cited with `\cite{key}` |
 

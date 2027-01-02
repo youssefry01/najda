@@ -2,7 +2,7 @@
 
 The companion app for the two roles that work from the field — **Citizen** (report, track) and **Responder** (shift, missions) — talking to the same Spring Boot backend and Firebase project as the web console. Dispatcher, Hospital Staff and Admin stay on the web.
 
-Android APK is built by CI on every `v*` tag. iOS is not configured yet (the Dart code is platform-neutral; only the platform folder and signing are missing).
+Android APK is built by CI on every `v*` tag. The iPhone project is set up, and CI builds it and starts it in a simulator, but it is not distributed yet: see [docs/IOS.md](docs/IOS.md).
 
 **Roles.** Citizens and responders get full experiences. Dispatcher, Hospital Staff and Admin accounts can sign in too, but their consoles live on the web: on mobile they get a *Home* tab that points to the web dashboard, plus *Account*, *Settings* and *Notifications*.
 
@@ -36,7 +36,7 @@ Android APK is built by CI on every `v*` tag. iOS is not configured yet (the Dar
 | Flavor | Env file | Android id | Use |
 |---|---|---|---|
 | `local` | `.env.local` | `com.najda.mobile.local` | everyday development |
-| `qa` | `.env.test` | `com.najda.mobile.test` | your own test APK, never released |
+| `qa` | `.env.test` | `com.najda.mobile.test` | the test APK, a pre-release on GitHub |
 | `production` | `.env.production` | `com.najda.mobile` | the released app (same id as the old Expo app) |
 
 > The test flavor is named `qa` because the Android Gradle Plugin rejects flavor names that start with "test". Its env file, application id and app label still say "test".
@@ -176,8 +176,9 @@ Photos, videos and voice recordings can be attached before sending and previewed
 | Workflow | Trigger | Result |
 |---|---|---|
 | `release-mobile.yml` | push a tag `v*` | builds the **production** APK, attaches `najda-vX.Y.Z.apk` and a stable `najda-latest.apk` to a GitHub Release |
-| `build-mobile-test.yml` | manual (Actions → Run workflow) | builds the **qa** APK, uploads it as a private artifact for 7 days — nothing is released |
+| `build-mobile-test.yml` | manual (Actions → Run workflow) | builds the **qa** APK and replaces the `test-latest` pre-release; it never becomes the latest release |
 | `mobile-ci.yml` | PRs touching `mobile/` | `flutter analyze`, `flutter test` |
+| `ios-ci.yml` | PRs touching `mobile/`, or manual | builds the iPhone app and starts it in a simulator |
 
 Repository secrets:
 
@@ -190,7 +191,7 @@ Repository secrets:
 
 **Keep the signing key.** Android only installs an update if it is signed with the same key as the installed app. To let people who installed the old Expo APK upgrade in place, reuse the EAS-managed keystore (`eas credentials` → Android → production → download keystore) as `ANDROID_KEYSTORE_BASE64`. If you sign with a new key, users must uninstall first.
 
-`versionCode` is `GITHUB_RUN_NUMBER + 100`; raise the offset in `release-mobile.yml` if you ever published a higher code.
+`versionCode` is `GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT` for a release, and the run number for a test build.
 
 ## Firebase / Google console checklist (per flavor application id)
 
@@ -207,7 +208,7 @@ Intentionally not on mobile: the Dispatcher, Hospital, Facility-manager and Admi
 
 Roadmap:
 
-1. iOS push (needs an APNs key in Firebase and the Push capability) and the iOS project, signing and store release (biometrics will also need `NSFaceIDUsageDescription` in `Info.plist`).
+1. iOS signing, push (needs an APNs key in Firebase and the Push capability) and store release: see [docs/IOS.md](docs/IOS.md).
 
 ## Testing
 

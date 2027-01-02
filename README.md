@@ -37,6 +37,10 @@ A manager runs exactly one facility, and the **type of that facility decides wha
 
 Someone without the app can call, and the dispatcher files the report for them: caller's name and number, category, what happened, and where (address search, a pin, or pasted coordinates). Open incidents nearby are shown while filling it in, so a second call about the same event joins the first. From there a phone report is an ordinary incident: same queue, units, map, hospital handoff and history.
 
+### Emergency buttons and sensors
+
+A building can have registered emergency buttons and fire sensors that raise an incident by themselves. Their requests are signed, a repeated alarm joins the open incident, and admins manage the devices on the web ([device API](backend/docs/device-api.md)).
+
 ### Several dispatchers, one queue
 
 An incident has **one owner at a time**. A dispatcher takes it (or owns it by filing it or assigning the first unit), and only the owner changes it, while everyone else watches live. A colleague can take it over with a reason. If the owner goes offline, the incident returns to the shared queue and the others are alerted. Every step is recorded in the incident's timeline.
