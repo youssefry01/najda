@@ -174,7 +174,6 @@ Things worth knowing:
 - **Web build fails with "package.json and package-lock.json are not in sync"** -> run `npm install` in `web/` and commit the lockfile (the image uses `npm ci`, on purpose).
 - **Backend unhealthy right after `up`** is normal for ~a minute (migrations + Firebase initialisation); `docker compose logs backend` shows progress. A missing required variable (e.g. `TEXT_ENCRYPTION_KEY`, `BREVO_API_KEY`) stops the app at start with a message naming it.
 - To run only part of the stack: `docker compose up --build backend postgres`.
-- The old `backend/docker-compose.yml` is superseded by the root file; delete it.
 
 ### Without Docker
 
