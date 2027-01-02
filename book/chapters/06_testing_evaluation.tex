@@ -16,7 +16,7 @@ Verification combines three layers (\cref{fig:test-layers}), applied in proporti
         mistake would be most costly and a test is cheapest: caller trust, dispatcher ownership, device signatures, access to
         live topics, identity verification, message construction and the live connection with its backup.
   \item \textbf{Browser and workflow tests} run the whole system: a real browser, the web console, the packaged backend and
-        PostgreSQL, with a local identity service and no real account or data. They work through the scenarios TC-31 to TC-40.
+        PostgreSQL, with a local identity service and no real account or data. They work through the scenarios TC-31 to TC-41.
   \item \textbf{Scenario verification} by hand covers what the automated tests do not, using the scenarios TC-01 to TC-30 of
         \cref{sec:scenarios}, each traced to the requirements it covers.
 \end{enumerate}
@@ -51,7 +51,7 @@ console and the completeness of both languages; and the AI service tests cover t
 
 The scenarios in \cref{tab:tests-scenarios} check the requirements end to end. Each states an action, the expected
 result and the requirements it covers. TC-01 to TC-30 are written to be executed against a running stack (the Compose
-environment of \cref{chap:implementation}) by a tester who plays the roles involved; TC-31 to TC-40 are automated. The scenarios concentrate on the behaviours that are
+environment of \cref{chap:implementation}) by a tester who plays the roles involved; TC-31 to TC-41 are automated. The scenarios concentrate on the behaviours that are
 easy to get wrong: atomic registration, idempotent submission, race conditions on unit assignment, consent and
 privacy rules, abuse control, after-commit notifications, shared dispatch work and failure of external services.
 
@@ -77,15 +77,15 @@ it runs only on request, so that a test can never touch real data.
 \centering\tabfont\rowband
 \begin{tabular}{@{}>{\bfseries\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
 \rowcolor{najdanavy}\textcolor{white}{\sffamily\bfseries\small Suite} & \textcolor{white}{\sffamily\bfseries\small Command} & \textcolor{white}{\sffamily\bfseries\small Result} \\
-Backend tests (46 classes) & \code{./mvnw test} in \code{backend/} & 281 tests; 280 passed, 1 skipped (runs on request) \\
-Mobile tests & \code{flutter test} in \code{mobile/} & 69 run; all passed \\
-Web tests & \code{npm test} in \code{web/} & 37 run; all passed \\
-Browser and workflow tests & \code{npm run test:e2e} in \code{web/} & 22 run; all passed (TC-31 to TC-40) \\
+Backend tests (47 classes) & \code{./mvnw test} in \code{backend/} & 295 tests; 294 passed, 1 skipped (runs on request) \\
+Mobile tests & \code{flutter test} in \code{mobile/} & 73 run; all passed \\
+Web tests & \code{npm test} in \code{web/} & 48 run; all passed \\
+Browser and workflow tests & \code{npm run test:e2e} in \code{web/} & 24 run; all passed (TC-31 to TC-41) \\
 Scenarios by hand & TC-01 to TC-30 (\cref{tab:tests-scenarios}) & 30 of 30 passed, before phone reports and dispatcher ownership were added \\
 \end{tabular}
 \end{table}
 
-Of the 409 automated tests, 408 passed and one was skipped on purpose. The browser and workflow tests start the packaged
+Of the 440 automated tests, 439 passed and one was skipped on purpose. The browser and workflow tests start the packaged
 backend, which applies every Flyway migration to an empty PostgreSQL database and lets Hibernate validate the schema
 against every entity, so they also confirm that the database and the code agree. The AI service has its own 66 test
 functions, which are not part of these figures. Because each suite is a single command, and the scenarios are written
