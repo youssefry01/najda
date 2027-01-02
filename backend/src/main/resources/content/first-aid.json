@@ -1,0 +1,38 @@
+{
+  "videos": [
+    {
+      "id": "cpr",
+      "youtubeId": "kTYtDSWtfbA",
+      "language": "ar",
+      "title": {
+        "en": "CPR: what to do when someone’s heart stops",
+        "ar": "الإنعاش القلبي الرئوي: ماذا تفعل إذا توقف قلب شخص؟"
+      },
+      "source": "BBC News عربي",
+      "visible": true
+    },
+    {
+      "id": "choking",
+      "youtubeId": "mDRbbjWk8PQ",
+      "language": "ar",
+      "title": {
+        "en": "Choking: three steps that can save a life",
+        "ar": "الاختناق: ثلاث خطوات قد تنقذ حياة"
+      },
+      "source": "BBC News عربي",
+      "visible": true
+    },
+    {
+      "id": "stroke",
+      "youtubeId": "yFFptA_IWS0",
+      "language": "en",
+      "title": {
+        "en": "Stroke: spot the signs and act",
+        "ar": "السكتة الدماغية: تعرّف على العلامات وتصرّف"
+      },
+      "source": "British Red Cross",
+      "visible": true
+    }
+  ],
+  "partners": []
+}

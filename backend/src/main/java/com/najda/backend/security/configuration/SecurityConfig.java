@@ -60,6 +60,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/status").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/legal/documents/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/app/version").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/first-aid").permitAll()
                 // A browser cannot send a Bearer token with the handshake: the token is checked in the STOMP CONNECT
                 // frame instead, before anything can be subscribed to (see StompAccessInterceptor).
                 .requestMatchers("/ws/**").permitAll()

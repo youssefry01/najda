@@ -12,6 +12,7 @@ export default function Footer() {
 
   const links = [
     { label: t("about"), href: "/about" },
+    { label: t("firstAid"), href: "/first-aid" },
     { label: t("privacy"), href: "/privacy" },
     { label: t("terms"), href: "/terms" },
     { label: t("support"), href: "/support" },
@@ -24,7 +25,7 @@ export default function Footer() {
           <LogoIcon />
         </Link>
 
-        <div className="flex text-center gap-6 lg:mb-0">
+        <div className="flex flex-wrap justify-center text-center gap-x-6 gap-y-3 lg:mb-0">
           {links.map((link) => (
             <Link
               key={link.href}

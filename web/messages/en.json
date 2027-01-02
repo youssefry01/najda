@@ -14,6 +14,7 @@
     "all": "All"
   },
   "nav": {
+    "firstAid": "Learn first aid",
     "home": "Home",
     "emergency": "Emergency",
     "dispatch": "Dispatch",
@@ -74,6 +75,7 @@
     }
   },
   "footer": {
+    "firstAid": "First Aid",
     "about": "About Us",
     "privacy": "Privacy Policy",
     "terms": "Terms & Conditions",
@@ -471,6 +473,8 @@
     "useAsStartConfirm": "Replace the editor with the text of version {version}?"
   },
   "becomeResponderPage": {
+    "noTraining": "No first-aid training yet?",
+    "learnFirstAid": "See videos and training centres",
     "citizenOnly": "This is only available to citizen accounts.",
     "verifyFirstTitle": "Verify your account first",
     "verifyFirstBody": "You need a verified email and phone number before applying. You can do this from your <account>Account page</account>.",
@@ -524,6 +528,7 @@
     "notLinked": "Your account isn't linked to a facility yet. Contact an administrator."
   },
   "adminTabs": {
+    "firstAid": "First aid",
     "users": "Users",
     "facilities": "Facilities",
     "units": "Units",
@@ -683,6 +688,12 @@
     "goHome": "Back to home"
   },
   "landing": {
+    "firstAid": {
+      "eyebrow": "Learn First Aid",
+      "title": "The first minutes are yours",
+      "description": "Before an ambulance arrives, the people nearby make the difference. Watch short first-aid videos and find out how to take a course.",
+      "action": "Learn first aid"
+    },
     "hero": {
       "badge": "AI-Powered Emergency Response Simulation",
       "titleLine1": "A dispatch network,",
@@ -1739,5 +1750,93 @@
     "selectLanguage": "Select Language",
     "deleteFile": "Delete this file?",
     "evidence": "Evidence"
+  },
+  "firstAid": {
+    "eyebrow": "Learn first aid",
+    "title": "Know what to do before help arrives",
+    "description": "Anyone can learn the basics. Start with a short video, then take a course with a training centre and practise with a trainer.",
+    "videosTitle": "Start with a video",
+    "videosDescription": "Short lessons from trusted publishers, played from their own YouTube channels.",
+    "play": "Play: {title}",
+    "numberNote": "In Egypt, call 123 for an ambulance. Videos made elsewhere may mention other numbers. They do not replace a course or medical advice.",
+    "topicsTitle": "What a first-aid course covers",
+    "topicsDescription": "A course lets you practise with a trainer, which a video can’t replace.",
+    "topics": {
+      "cprTitle": "CPR and defibrillators",
+      "cprBody": "Recognising a stopped heart, chest compressions and using an AED.",
+      "chokingTitle": "Choking",
+      "chokingBody": "Helping adults, children and babies who cannot breathe.",
+      "bleedingTitle": "Bleeding and wounds",
+      "bleedingBody": "Controlling heavy bleeding, dressing wounds and treating shock.",
+      "burnsTitle": "Burns and injuries",
+      "burnsBody": "First care for burns, fractures, falls and road accidents."
+    },
+    "partnersTitle": "Training centres",
+    "partnersDescription": "Partner centres present their courses here, some with an offer for NAJDA users. You book directly with them.",
+    "partnerNote": "Partner offers. Booking, payment and certificates are between you and the centre.",
+    "offerEnds": "Until {date}",
+    "website": "Website",
+    "whatsapp": "WhatsApp",
+    "invitation": {
+      "title": "Do you teach first aid?",
+      "description": "Present your centre to people who already care about helping others, on the NAJDA website and in the app.",
+      "point1": "Your name, logo, city and courses on one card",
+      "point2": "An offer for NAJDA users, if you have one",
+      "point3": "People contact you directly: NAJDA takes no bookings and no commission",
+      "contact": "Contact us",
+      "sampleName": "Your training centre",
+      "sampleCity": "Your city",
+      "sampleDescription": "A few words about your courses, who they are for and the certificate people receive.",
+      "sampleOffer": "Your offer for NAJDA users",
+      "sampleCaption": "How your listing will look"
+    },
+    "readyTitle": "Already trained?",
+    "readyDescription": "Apply to become a first responder in NAJDA. Attach your certificates, and an administrator will review your application.",
+    "readyAction": "Become a first responder"
+  },
+  "adminFirstAid": {
+    "title": "First aid",
+    "subtitle": "The videos and training centres on the “Learn first aid” page, on the website and in the app. Changes appear as soon as you save.",
+    "viewPage": "View the page",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "save": "Save",
+    "saving": "Saving…",
+    "incomplete": "Fill in the fields outlined in red. Each video needs a YouTube link and its publisher; each centre needs at least one way to contact it.",
+    "saveError": "Couldn’t save the section.",
+    "reload": "Load the latest version",
+    "loadError": "Couldn’t load the section.",
+    "retry": "Try again",
+    "hide": "Hide from the page",
+    "show": "Show on the page",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "removeConfirm": "Remove this item?",
+    "videos": "Videos",
+    "videosHint": "The first one is also shown on the home page.",
+    "addVideo": "Add a video",
+    "newVideo": "New video",
+    "link": "YouTube link",
+    "linkError": "This isn’t a YouTube video link.",
+    "source": "Published by",
+    "language": "Language spoken",
+    "videoTitle": "Title",
+    "partners": "Training centres",
+    "partnersHint": "Only list centres that agreed to it. Write “accredited” only if they have shown you proof.",
+    "addPartner": "Add a centre",
+    "newPartner": "New centre",
+    "chooseLogo": "Choose a logo",
+    "removeLogo": "Remove logo",
+    "logoError": "This picture couldn’t be read. Use a PNG, JPEG or WebP file.",
+    "partnerName": "Name",
+    "city": "City",
+    "description": "About the courses",
+    "offer": "Offer for NAJDA users (optional)",
+    "offerEndsOn": "Last day of the offer (optional)",
+    "website": "Website",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "contactHint": "Add at least one: website, phone or WhatsApp."
   }
 }

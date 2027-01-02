@@ -18,7 +18,7 @@ const TABS = [
   { href: "/admin/applications", key: "applications" },
   { href: "/admin/legal", key: "legal"},
   { href: "/admin/guidance", key: "guidance" },
-
+  { href: "/admin/first-aid", key: "firstAid" },
 ] as const;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

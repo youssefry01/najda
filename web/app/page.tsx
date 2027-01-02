@@ -6,6 +6,7 @@ import Hero from "@/components/Landing/Hero";
 import WorkflowSection from "@/components/Landing/WorkflowSection";
 import FeaturesSection from "@/components/Landing/FeaturesSection";
 import BecomeResponderSection from "@/components/Landing/BecomeResponderSection";
+import FirstAidSection from "@/components/Landing/FirstAidSection";
 import AppDownloadSection from "@/components/Landing/AppDownloadSection";
 import { LANGUAGES } from "@/lib/locale/languages";
 
@@ -19,6 +20,7 @@ export default function LandingPage() {
       <Hero user={user} />
       <WorkflowSection />
       <FeaturesSection />
+      <FirstAidSection />
       <BecomeResponderSection />
       <AppDownloadSection />
     </main>
