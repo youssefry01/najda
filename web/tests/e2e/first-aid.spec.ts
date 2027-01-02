@@ -21,10 +21,10 @@ test("an admin adds a centre and everyone sees it, until it is hidden", async ({
       await fields.nth(0).fill(text);
       await fields.nth(1).fill(text);
     }
-    await expect(editor.getByRole("button", { name: "Save" })).toBeDisabled(); // no way to reach the centre yet
+    await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled(); // no way to reach the centre yet
     await editor.getByLabel("Website", { exact: true }).fill("https://lifeline.example");
     await editor.getByLabel("Last day of the offer (optional)").fill("2099-12-31");
-    await editor.getByRole("button", { name: "Save" }).click();
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editor.getByText("Unsaved changes")).toBeHidden();
     await expect(centre).toHaveCount(0);
 
@@ -36,7 +36,7 @@ test("an admin adds a centre and everyone sees it, until it is hidden", async ({
     await expect(page.getByRole("button", { name: /^Play: / })).toHaveCount(3);
 
     await editor.getByRole("button", { name: "Hide from the page" }).last().click();
-    await editor.getByRole("button", { name: "Save" }).click();
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editor.getByText("Unsaved changes")).toBeHidden();
     await page.reload();
     await expect(page.getByRole("button", { name: /^Play: / })).toHaveCount(3);
